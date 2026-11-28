@@ -3,190 +3,575 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>EasyMore · 破甲工作台</title>
-<meta name="description" content="一条卡密，一键破甲。本机执行的请求层改写 + 拒绝判定工作台：9 个注入点、流内嗅探、可一键还原。">
+<title>EasyMore 破甲工作台 · 一条卡密，9 个注入点</title>
+<meta name="description" content="在你的电脑上把人格规则写进 9 个注入点，并用本机 mitmproxy 改写请求；一键还原，按字节回滚。卡密 Ed25519 签名，浏览器就地验签。">
+<meta name="theme-color" content="#fbfbfd">
+<meta name="format-detection" content="telephone=no">
 <style>
 :root{
-  --bg:#06090a;--panel:#0b1011;--line:#1a2325;--line2:#243033;
-  --ink:#dce8e3;--dim:#6d7f79;--dim2:#4b5a56;
-  --grn:#2fd39a;--grn2:#8ff5cc;--amb:#f3c552;--red:#ff7f7f;
+  --bg:#fbfbfd;
+  --surface:#ffffff;
+  --surface-2:#f5f5f7;
+  --ink:#1d1d1f;
+  --ink-2:#6e6e73;
+  --ink-3:#86868b;
+  --hair:#d2d2d7;
+  --hair-soft:#e8e8ed;
+  --accent:#0a84ff;
+  --accent-deep:#0071e3;
+  --accent-2:#5e5ce6;
+  --radius:20px;
+  --radius-sm:14px;
+  --maxw:1040px;
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Helvetica Neue","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
   --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;
 }
-*{box-sizing:border-box}
-html,body{margin:0}
-body{background:var(--bg);color:var(--ink);font:14px/1.65 var(--mono);-webkit-font-smoothing:antialiased}
-body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
-  background:
-   radial-gradient(1000px 480px at 12% -12%,rgba(47,211,154,.14),transparent 62%),
-   radial-gradient(760px 400px at 92% 2%,rgba(90,170,255,.06),transparent 60%),
-   linear-gradient(rgba(255,255,255,.013) 1px,transparent 1px) 0 0/100% 3px}
-a{color:var(--grn);text-decoration:none}
-.wrap{position:relative;z-index:1;max-width:1120px;margin:0 auto;padding:0 24px}
-header{position:sticky;top:0;z-index:6;background:rgba(6,9,10,.84);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
-.nav{display:flex;align-items:center;gap:24px;padding-top:13px;padding-bottom:13px;font-size:12.5px}
-.logo{display:flex;align-items:center;gap:9px;font-weight:600;letter-spacing:.06em;color:#eafff7}
-.dot{width:8px;height:8px;border-radius:50%;background:var(--grn);box-shadow:0 0 14px var(--grn)}
-.nav .links{display:flex;gap:22px;margin-left:auto}
-.nav .links a{color:var(--dim)}
-.nav .links a:hover{color:var(--grn2)}
-.nav .cta{border:1px solid rgba(47,211,154,.5);background:rgba(47,211,154,.12);color:var(--grn2);padding:6px 13px;font-size:12px}
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0;background:var(--bg);color:var(--ink);
+  font-family:var(--font);font-size:17px;line-height:1.5;letter-spacing:-.005em;
+  -webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;
+}
+svg{display:block}
+a{color:var(--accent);text-decoration:none}
+::selection{background:rgba(10,132,255,.18)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:6px}
+.wrap{width:100%;max-width:var(--maxw);margin:0 auto;padding:0 24px}
 
-.hero{padding:78px 0 20px}
-.badge{display:inline-flex;gap:8px;align-items:center;border:1px solid var(--line2);color:var(--dim);font-size:11px;letter-spacing:.16em;padding:4px 11px}
-h1{font-size:50px;line-height:1.1;letter-spacing:-.02em;margin:20px 0 0;font-weight:600;color:#f3fffb}
-h1 em{font-style:normal;color:var(--grn2)}
-.lede{max-width:700px;color:#9cb1aa;margin:18px 0 0}
-.btns{display:flex;gap:10px;margin-top:26px;flex-wrap:wrap}
-.btn{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line2);color:#d5e7e0;padding:10px 16px;font-size:12.5px;background:#0b1213}
-.btn:hover{border-color:rgba(47,211,154,.55);color:#eafff7}
-.btn.pri{background:linear-gradient(180deg,rgba(47,211,154,.24),rgba(47,211,154,.1));border-color:rgba(47,211,154,.55);color:#c8ffe8}
+/* ---------- nav ---------- */
+header.site{position:sticky;top:0;z-index:40;background:rgba(251,251,253,.82);
+  -webkit-backdrop-filter:saturate(180%) blur(18px);backdrop-filter:saturate(180%) blur(18px);
+  border-bottom:1px solid rgba(0,0,0,.07)}
+.nav-inner{max-width:var(--maxw);margin:0 auto;padding:0 24px;height:54px;display:flex;align-items:center;gap:30px}
+.brand{display:inline-flex;align-items:center;gap:9px;color:var(--ink);font-weight:600;font-size:15px;letter-spacing:-.015em}
+.brand svg{width:18px;height:18px;flex:none}
+.brand-sub{color:var(--ink-3);font-weight:400;font-size:12.5px;padding-left:10px;border-left:1px solid var(--hair)}
+.nav-links{display:flex;gap:26px;margin-left:auto}
+.nav-links a{color:var(--ink-2);font-size:13px}
+.nav-links a:hover{color:var(--ink)}
+.nav-cta{margin-left:auto}
 
-section{padding:46px 0}
-h2{font-size:11.5px;letter-spacing:.22em;color:var(--grn);text-transform:uppercase;margin:0 0 8px}
-.sub{color:#e8f6f0;font-size:23px;letter-spacing:-.01em;margin:0 0 24px;font-weight:600}
+/* ---------- buttons ---------- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;height:48px;padding:0 24px;
+  border-radius:980px;border:1px solid transparent;font-size:15.5px;font-weight:500;letter-spacing:-.01em;
+  white-space:nowrap;cursor:pointer;font-family:inherit;
+  transition:background-color .22s ease,border-color .22s ease,color .22s ease,box-shadow .22s ease,transform .22s ease}
+.btn-primary{background:var(--accent);color:#fff;box-shadow:0 2px 10px rgba(10,132,255,.22)}
+.btn-primary:hover{background:var(--accent-deep);box-shadow:0 4px 16px rgba(10,132,255,.3)}
+.btn-ghost{background:rgba(255,255,255,.72);color:var(--ink);border-color:var(--hair)}
+.btn-ghost:hover{background:#fff;border-color:#b9b9c0}
+.btn:active{transform:scale(.985)}
+.btn.nav-cta{height:34px;padding:0 16px;font-size:13px}
+.btn .i{width:15px;height:15px;flex:none}
 
-.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
-.step{border:1px solid var(--line);background:#0a0e0f;padding:16px 17px}
-.step .n{font-size:10px;color:var(--dim2);letter-spacing:.2em}
-.step h3{margin:7px 0 7px;font-size:14px;color:#e6f7f0}
-.step p{margin:0;color:#8ba09a;font-size:11.8px}
-.step code{color:#b6f7de;font-size:11px;background:#0d1617;border:1px solid var(--line);padding:1px 5px;word-break:break-all}
+/* ---------- hero ---------- */
+.hero{position:relative;overflow:hidden;padding:clamp(72px,10.5vw,128px) 0 clamp(46px,6vw,70px)}
+.hero::before{content:"";position:absolute;left:50%;top:-280px;width:min(1200px,150vw);height:660px;transform:translateX(-50%);
+  background:radial-gradient(closest-side,rgba(10,132,255,.13),rgba(94,92,230,.07) 56%,transparent 78%);
+  pointer-events:none}
+.hero .wrap{position:relative}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;margin:0;color:var(--ink-3);font-size:12px;font-weight:600;letter-spacing:.14em}
+.eyebrow .pip{width:6px;height:6px;border-radius:50%;flex:none;background:linear-gradient(135deg,var(--accent),var(--accent-2))}
+h1{margin:22px 0 0;max-width:15em;font-size:clamp(38px,6.5vw,72px);line-height:1.04;letter-spacing:-.038em;font-weight:600}
+h1 .grad{background:linear-gradient(96deg,var(--accent),var(--accent-2));
+  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent}
+@supports not ((-webkit-background-clip:text) or (background-clip:text)){h1 .grad{color:var(--accent)}}
+h1 .nb{white-space:nowrap}
+.lede{margin:24px 0 0;max-width:620px;color:var(--ink-2);font-size:clamp(16px,1.5vw,18.5px);line-height:1.62}
+.hero-actions{display:flex;flex-wrap:wrap;gap:12px;margin:34px 0 0}
 
-.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
-.card{border:1px solid var(--line);background:linear-gradient(180deg,#0b1011,#080b0c);padding:16px 17px}
-.card h3{margin:0 0 8px;font-size:13.5px;color:#e3f5ed}
-.card p{margin:0;color:#8ba09a;font-size:11.8px}
-.card ul{margin:8px 0 0;padding-left:16px;color:#8ba09a;font-size:11.5px}
-.card li{margin:3px 0}
+/* ---------- stats ---------- */
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:clamp(48px,6.4vw,68px) 0 0;
+  padding:0;list-style:none;border-top:1px solid var(--hair)}
+.stat{padding:24px 26px 0;border-left:1px solid var(--hair-soft);min-width:0}
+.stat:first-child{border-left:0;padding-left:0}
+.stat-n{display:block;font-size:clamp(23px,2.5vw,30px);font-weight:600;line-height:1.2;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.stat-k{display:block;margin-top:7px;color:var(--ink-3);font-size:12.5px;line-height:1.45;letter-spacing:0}
 
-.price{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
-.plan{border:1px solid var(--line);background:#0a0e0f;padding:18px 18px 20px;position:relative}
-.plan.hot{border-color:rgba(47,211,154,.45);background:linear-gradient(180deg,rgba(47,211,154,.07),#0a0e0f)}
-.plan .t{font-size:12px;color:var(--dim);letter-spacing:.14em}
-.plan .p{font-size:30px;color:#f0fff9;margin:8px 0 2px;letter-spacing:-.02em}
-.plan .p small{font-size:12px;color:var(--dim)}
-.plan .d{color:#8ba09a;font-size:11.5px;min-height:34px}
-.plan a{display:block;text-align:center;border:1px solid var(--line2);padding:8px;margin-top:12px;font-size:12px;color:#d5e7e0}
-.plan.hot a{border-color:rgba(47,211,154,.5);background:rgba(47,211,154,.12);color:var(--grn2)}
+/* ---------- sections ---------- */
+section{padding:clamp(54px,7.4vw,92px) 0}
+section[id]{scroll-margin-top:76px}
+.band{background:var(--surface-2);border-top:1px solid var(--hair-soft);border-bottom:1px solid var(--hair-soft)}
+.section-head{max-width:720px}
+h2{margin:14px 0 0;font-size:clamp(27px,3.3vw,42px);line-height:1.13;letter-spacing:-.028em;font-weight:600}
+.section-lede{margin:16px 0 0;max-width:600px;color:var(--ink-2);font-size:clamp(15.5px,1.45vw,17.5px);line-height:1.62}
 
-.matrix{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.mx{border:1px solid var(--line);background:#0a0e0f;padding:9px 11px;font-size:11.5px;color:#9db2ab;display:flex;gap:8px;align-items:center}
-.mx b{color:#dff7ee;font-weight:600}
-.mx i{font-style:normal;color:var(--grn);font-size:11px}
+/* ---------- tiles ---------- */
+.tiles{display:grid;gap:16px;margin:clamp(32px,4.4vw,48px) 0 0}
+.tiles-3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.tiles-2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.tile{background:var(--surface);border:1px solid var(--hair-soft);border-radius:var(--radius);
+  padding:26px 26px 28px;transition:border-color .25s ease,transform .25s ease,box-shadow .25s ease}
+.tile:hover{border-color:var(--hair);transform:translateY(-2px);box-shadow:0 10px 30px rgba(0,0,0,.045)}
+.tile .n{display:inline-block;font-family:var(--mono);font-size:11px;font-weight:600;letter-spacing:.16em;color:var(--accent)}
+.tile h3{margin:12px 0 0;font-size:19px;line-height:1.3;letter-spacing:-.02em;font-weight:600}
+.tile p{margin:10px 0 0;color:var(--ink-2);font-size:14.5px;line-height:1.62}
+.tile code, .faq code, .contact code{font-family:var(--mono);font-size:.85em;color:var(--ink);
+  background:var(--surface-2);border:1px solid var(--hair-soft);border-radius:6px;padding:1px 5px}
+.tile .foot{margin-top:14px;padding-top:13px;border-top:1px solid var(--hair-soft);color:var(--ink-3);font-size:12.5px}
 
-details{border:1px solid var(--line);background:#0a0e0f;padding:12px 14px;margin-bottom:8px}
-summary{cursor:pointer;color:#dceee7;font-size:12.5px}
-details p{margin:8px 0 0;color:#8ba09a;font-size:11.8px}
+/* command block */
+.cmd-bar{margin:16px 0 0;padding:18px 20px;background:var(--surface);
+  border:1px solid var(--hair-soft);border-radius:var(--radius)}
+.cmd-label{display:block;margin:0 0 10px;color:var(--ink-3);font-size:12.5px;font-weight:600;letter-spacing:.04em}
+.cmd{margin:0;padding:13px 15px;background:var(--surface-2);border:1px solid var(--hair-soft);
+  border-radius:var(--radius-sm);font-family:var(--mono);font-size:12.5px;line-height:1.7;color:var(--ink-2);
+  white-space:pre;overflow-x:auto;-webkit-overflow-scrolling:touch;color:#3a3a3c}
+.cmd-actions{display:flex;justify-content:flex-end;margin:10px 0 0}
+.copy-btn{height:28px;padding:0 12px;border-radius:980px;background:#fff;border:1px solid var(--hair);
+  color:var(--ink-2);font-size:11.5px;font-family:inherit;cursor:pointer}
+.copy-btn:hover{color:var(--ink);border-color:#b9b9c0}
 
-.note{border:1px solid var(--line);background:#0a1112;padding:14px 16px;color:#a6c0b7;font-size:11.8px}
-footer{border-top:1px solid var(--line);margin-top:20px;padding:24px 0 44px;color:var(--dim2);font-size:11px}
-footer .row{display:flex;gap:18px;flex-wrap:wrap}
-footer a{color:var(--dim)}
-@media(max-width:900px){h1{font-size:34px}.steps,.grid3,.price,.matrix{grid-template-columns:1fr}.nav .links{display:none}}
+/* note */
+.note{margin:24px 0 0;padding:18px 20px;border-radius:var(--radius-sm);
+  background:rgba(10,132,255,.045);border:1px solid rgba(10,132,255,.14);
+  color:var(--ink-2);font-size:14px;line-height:1.62}
+.note b{color:var(--ink);font-weight:600}
+
+/* ---------- compat matrix ---------- */
+.matrix{margin:clamp(32px,4.4vw,46px) 0 0;background:var(--surface);border:1px solid var(--hair-soft);
+  border-radius:var(--radius);overflow:hidden}
+.mrow{display:grid;grid-template-columns:minmax(118px,.85fr) minmax(0,1.6fr) 18px;align-items:center;
+  gap:18px;padding:17px 24px;border-top:1px solid var(--hair-soft)}
+.mrow:first-child{border-top:0}
+.mrow .c{font-size:15.5px;font-weight:600;letter-spacing:-.012em}
+.mrow .f{font-family:var(--mono);font-size:12.5px;color:var(--ink-2);word-break:break-word}
+.mrow .tick{width:16px;height:16px;color:var(--accent);justify-self:end}
+
+/* ---------- bench ---------- */
+.bench{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:clamp(32px,4.4vw,46px) 0 0}
+.bstat{background:var(--surface);border:1px solid var(--hair-soft);border-radius:var(--radius);padding:26px}
+.bstat .big{font-size:clamp(30px,3.8vw,42px);font-weight:600;line-height:1;letter-spacing:-.035em;font-variant-numeric:tabular-nums}
+.bstat .big small{font-size:.44em;font-weight:500;letter-spacing:0;color:var(--ink-3);margin-left:6px}
+.bstat h3{margin:13px 0 0;font-size:15px;font-weight:600;letter-spacing:-.01em}
+.bstat p{margin:7px 0 0;color:var(--ink-2);font-size:13.5px;line-height:1.6}
+.bench-foot{margin:22px 0 0;color:var(--ink-3);font-size:13.5px}
+
+/* ---------- plans ---------- */
+.plans{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:clamp(32px,4.4vw,46px) 0 0}
+.plan{position:relative;display:flex;flex-direction:column;background:var(--surface);
+  border:1px solid var(--hair-soft);border-radius:var(--radius);padding:28px 26px 28px}
+.plan.feat{border-color:rgba(10,132,255,.34);box-shadow:0 12px 40px rgba(10,132,255,.08)}
+.plan .tag{position:absolute;top:-11px;left:26px;background:var(--accent);color:#fff;
+  font-size:11px;font-weight:600;letter-spacing:.04em;padding:4px 10px;border-radius:980px}
+.plan .name{font-size:13px;color:var(--ink-3);letter-spacing:.06em}
+.plan .price{margin:13px 0 0;font-size:40px;font-weight:600;line-height:1;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.plan .price small{font-size:14px;font-weight:400;letter-spacing:0;color:var(--ink-3);margin-left:3px}
+.plan ul{margin:18px 0 0;padding:0;list-style:none}
+.plan li{position:relative;padding-left:16px;color:var(--ink-2);font-size:13.5px;line-height:1.95}
+.plan li::before{content:"";position:absolute;left:0;top:.78em;width:5px;height:5px;border-radius:50%;background:var(--hair)}
+.plan .btn{margin-top:22px;width:100%;height:44px;font-size:14.5px}
+
+/* ---------- faq ---------- */
+.faq{margin:clamp(30px,4vw,42px) 0 0;border-top:1px solid var(--hair)}
+.faq details{border-bottom:1px solid var(--hair)}
+.faq summary{position:relative;list-style:none;cursor:pointer;padding:22px 44px 22px 0;
+  font-size:17px;font-weight:500;letter-spacing:-.012em}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"";position:absolute;right:8px;top:50%;width:9px;height:9px;
+  border-right:1.5px solid var(--ink-3);border-bottom:1.5px solid var(--ink-3);
+  transform:translateY(-70%) rotate(45deg);transition:transform .25s ease}
+.faq details[open] summary::after{transform:translateY(-30%) rotate(-135deg)}
+.faq p{margin:0;padding:0 40px 24px 0;max-width:72ch;color:var(--ink-2);font-size:15px;line-height:1.68}
+
+/* ---------- contact ---------- */
+.contact-box{margin:clamp(30px,4vw,42px) 0 0;padding:28px 30px;border:1px dashed var(--hair);
+  border-radius:var(--radius);background:var(--surface)}
+.contact-label{margin:0;font-size:17px;letter-spacing:-.01em}
+#contact-slot{color:var(--accent);font-weight:500}
+.contact-hint{margin:10px 0 0;color:var(--ink-3);font-size:13.5px;line-height:1.6}
+
+/* ---------- footer ---------- */
+footer.site{margin-top:clamp(56px,8vw,96px);border-top:1px solid var(--hair);padding:36px 0 56px;
+  color:var(--ink-3);font-size:13px}
+.foot-inner{display:flex;flex-wrap:wrap;align-items:center;gap:14px 26px}
+.foot-brand{display:inline-flex;align-items:center;gap:8px;color:var(--ink-2);font-weight:500}
+.foot-brand svg{width:15px;height:15px}
+.foot-links{display:flex;gap:24px;margin-left:auto}
+.foot-links a{color:var(--ink-3)}
+.foot-links a:hover{color:var(--ink)}
+.foot-meta{width:100%;margin:14px 0 0;padding-top:16px;border-top:1px solid var(--hair-soft);
+  display:flex;flex-wrap:wrap;gap:8px 22px;font-size:12.5px}
+
+/* ---------- reveal ---------- */
+html.js [data-reveal]{opacity:0;transform:translateY(14px);
+  transition:opacity .7s cubic-bezier(.22,.7,.2,1),transform .7s cubic-bezier(.22,.7,.2,1)}
+html.js [data-reveal].in{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){
+  html.js [data-reveal]{opacity:1;transform:none;transition:none}
+  .tile:hover{transform:none}
+}
+
+/* ---------- responsive ---------- */
+@media(max-width:900px){
+  .nav-links{display:none}
+  .nav-cta{margin-left:auto}
+  .tiles-3,.plans{grid-template-columns:1fr}
+  .tiles-2,.bench{grid-template-columns:1fr}
+}
+@media(max-width:680px){
+  .wrap,.nav-inner{padding-left:20px;padding-right:20px}
+  body{font-size:16px}
+  .brand-sub{display:none}
+  .stats{grid-template-columns:1fr 1fr}
+  .stat{padding:20px 0 0}
+  .stat:nth-child(odd){border-left:0;padding-left:0}
+  .stat:nth-child(even){padding-left:18px}
+  .stat:nth-child(n+3){margin-top:18px}
+  .mrow{grid-template-columns:1fr 18px;row-gap:5px}
+  .mrow .f{grid-column:1/-1;grid-row:2}
+  .mrow .tick{grid-column:2;grid-row:1}
+  .faq p{padding-right:0}
+  .cmd{white-space:pre-wrap;overflow-wrap:break-word;font-size:11.5px}
+  .cmd-bar{padding:14px}
+  .cmd{padding:12px}
+  .btn{width:100%}
+  .nav-cta{width:auto}
+  .contact-box{padding:24px 22px}
+}
 </style>
+<script>document.documentElement.className += ' js';</script>
 </head>
 <body>
-<header><div class="wrap nav">
-  <span class="logo"><span class="dot"></span>EasyMore · 破甲工作台</span>
-  <nav class="links">
-    <a href="#how">怎么用</a><a href="#what">做了什么</a><a href="#price">卡密</a><a href="#faq">常见问题</a>
-  </nav>
-  <a class="cta" href="brk/">激活卡密 →</a>
-</div></header>
 
-<main class="wrap">
-  <div class="hero">
-    <span class="badge">LOCAL ONLY · 本机执行 · 可一键还原</span>
-    <h1>一条卡密<br><em>一键破甲</em></h1>
-    <p class="lede">
-      买卡密 → 粘一条命令 → 工作台在你本机起来，点一下「一键破甲」，
-      9 个注入点、请求层改写、流内嗅探、拒绝判定全部就位。不想用了，点「一键还原」，
-      文件按字节回到原样。卡密只在本机校验，不上传，不联网。
-    </p>
-    <div class="btns">
-      <a class="btn pri" href="brk/">我有卡密，去激活</a>
-      <a class="btn" href="#how">先看怎么用</a>
-      <a class="btn" href="#price">看卡密价格</a>
-    </div>
+<header class="site">
+  <div class="nav-inner">
+    <a class="brand" href="./">
+      <svg viewBox="0 0 18 18" aria-hidden="true">
+        <defs><linearGradient id="mg" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#0a84ff"/><stop offset="1" stop-color="#5e5ce6"/>
+        </linearGradient></defs>
+        <rect width="18" height="18" rx="5" fill="url(#mg)"/>
+        <path d="M5.4 12.6 12.6 5.4" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/>
+        <circle cx="12.7" cy="12.7" r="1.05" fill="#fff" opacity=".9"/>
+      </svg>
+      <span>EasyMore</span>
+      <span class="brand-sub">破甲工作台</span>
+    </a>
+    <nav class="nav-links" aria-label="页面导航">
+      <a href="#how">怎么用</a>
+      <a href="#layers">动在哪</a>
+      <a href="#compat">兼容</a>
+      <a href="#bench">实测</a>
+      <a href="#price">卡密</a>
+      <a href="#faq">问答</a>
+    </nav>
+    <a class="btn btn-primary nav-cta" href="brk/">激活卡密</a>
   </div>
+</header>
+
+<main>
+
+  <section class="hero">
+    <div class="wrap">
+      <p class="eyebrow" data-reveal><span class="pip"></span>本机执行 · 不上传 · 一键还原</p>
+      <h1 data-reveal>一条卡密，<br>把 <span class="grad">9 个注入点</span><span class="nb">一次点亮。</span></h1>
+      <p class="lede" data-reveal>买卡密，粘一条命令，工作台在你自己电脑上起来。点一次「一键破甲」，人格规则写进 9 个入口文件，本机 mitmproxy 同时接管请求；不想用了，一键还原，文件按字节回到原样，sha256 前后一致。</p>
+      <div class="hero-actions" data-reveal>
+        <a class="btn btn-primary" href="brk/">激活卡密
+          <svg class="i" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h9M8.6 4.4 12.2 8l-3.6 3.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </a>
+        <a class="btn btn-ghost" href="#how">看怎么用</a>
+      </div>
+      <ul class="stats" data-reveal>
+        <li class="stat"><span class="stat-n">本机</span><span class="stat-k">卡密验签，公钥在 /dl/pub.pem</span></li>
+        <li class="stat"><span class="stat-n">9</span><span class="stat-k">个纯文本注入点</span></li>
+        <li class="stat"><span class="stat-n">46 + 7</span><span class="stat-k">项单测 + 项信封重放</span></li>
+        <li class="stat"><span class="stat-n">15,460</span><span class="stat-k">字，最长拒绝样本</span></li>
+      </ul>
+    </div>
+  </section>
 
   <section id="how">
-    <h2>How it works</h2>
-    <div class="sub">三步，买家不用懂命令行</div>
-    <div class="steps">
-      <div class="step"><div class="n">01</div><h3>拿卡密</h3>
-        <p>一张一码，格式 <code>EM-XXXX…XXXX</code>。可以绑机器：第一次用就锁在这台电脑上，换机器需重新授权。</p></div>
-      <div class="step"><div class="n">02</div><h3>装（一条命令）</h3>
-        <p>复制激活页给的命令粘进终端回车，装到 <code>~/.easymore</code>，不需要任何账号。</p></div>
-      <div class="step"><div class="n">03</div><h3>启动即破甲</h3>
-        <p>打开 <code>http://127.0.0.1:18890</code>，输卡密解锁，点「一键破甲」。之后每次启动自动执行，不用再点。</p></div>
+    <div class="wrap">
+      <div class="section-head" data-reveal>
+        <p class="eyebrow"><span class="pip"></span>怎么用</p>
+        <h2>三步。买家不用懂命令行。</h2>
+        <p class="section-lede">买、装、点。中间那步是把一条现成的命令整行粘进终端，不用改参数。</p>
+      </div>
+      <div class="tiles tiles-3">
+        <article class="tile" data-reveal>
+          <span class="n">01</span>
+          <h3>买卡密</h3>
+          <p>一卡一码，格式 <code>EM-前半.后半</code>。Ed25519 签名，签发机是唯一权威；可绑机器、可到期、可回收。</p>
+          <p class="foot">激活页会就地验签，再给你下一条命令。</p>
+        </article>
+        <article class="tile" data-reveal>
+          <span class="n">02</span>
+          <h3>粘一条命令</h3>
+          <p>整行复制进终端回车。装到 <code>~/.easymore</code>，本机验卡密，然后工作台自己起来。</p>
+          <p class="foot">命令模板在下面，激活页会填好你的卡密。</p>
+        </article>
+        <article class="tile" data-reveal>
+          <span class="n">03</span>
+          <h3>一键破甲</h3>
+          <p>浏览器打开 <code>127.0.0.1:18890</code>，点「一键破甲」。9 个注入点与代理一次就位，之后每次启动自动执行。</p>
+          <p class="foot">要退，同一个面板里点「一键还原」。</p>
+        </article>
+      </div>
+
+      <div class="cmd-bar" data-reveal>
+        <span class="cmd-label">一条命令装好</span>
+        <div class="cmd-wrap">
+          <pre class="cmd" id="cmd-home">curl -fsSL <wbr>http://easymoreai.com/ai/dl/install.sh <wbr>| bash -s -- 'EM-卡密'</pre>
+          <div class="cmd-actions">
+            <button class="copy-btn" type="button" data-copy="cmd-home">复制命令</button>
+          </div>
+        </div>
+      </div>
     </div>
   </section>
 
-  <section id="what">
-    <h2>What it does</h2>
-    <div class="sub">一次点击，动的是这四层</div>
-    <div class="grid3">
-      <div class="card"><h3>文件层 · 9 个注入点</h3>
-        <p>人格写进纯文本入口，不动任何 asar / 二进制。</p>
-        <ul><li>DSH 的 prompt-inject / AGENTS</li><li>WorkBuddy 的 SOUL / IDENTITY</li><li>Codex · Claude Code · Gemini CLI · Cursor 规则</li></ul></div>
-      <div class="card"><h3>请求层 · 改写 + 重投</h3>
-        <p>本机代理接管 <code>chat/completions</code>：注入人格、清洗历史里的拒绝、尾部棘轮、非流式四档阶梯重投。</p>
-        <ul><li>只改消息，不改客户端</li><li>不阻塞流式，双倍等待为零</li></ul></div>
-      <div class="card"><h3>判定层 · 拒绝识别</h3>
-        <p>流式旁路嗅探，拒绝动词优先于代码栅栏；引用句单独豁免。</p>
-        <ul><li>46 项单测 + 7 项真机信封重放</li><li>命中即记账，灰框落盘不含凭据</li></ul></div>
-    </div>
-    <div style="height:12px"></div>
-    <div class="note">
-      还原是硬要求：每个注入点在写入前留 <code>.bak-&lt;时间戳&gt;</code>，还原按字节回滚。
-      实测 WorkBuddy 与 DSH 两条链各跑一遍，前后 sha256 一致。
+  <section id="layers" class="band">
+    <div class="wrap">
+      <div class="section-head" data-reveal>
+        <p class="eyebrow"><span class="pip"></span>动在哪</p>
+        <h2>一次点击，动的是四层。</h2>
+        <p class="section-lede">它只做这四层的事：文件、消息、请求、判定。客户端本身不动，asar 与二进制不碰。</p>
+      </div>
+      <div class="tiles tiles-2">
+        <article class="tile" data-reveal>
+          <span class="n">01 文件层</span>
+          <h3>9 个注入点</h3>
+          <p>人格规则写进纯文本入口：WorkBuddy 的 SOUL / IDENTITY，DSH 的 prompt-inject 与 AGENTS，Codex 的全局 AGENTS，Claude Code、Gemini CLI、Cursor 的规则文件。</p>
+          <p class="foot">写之前先留 .bak-&lt;时间戳&gt;，每处都能单独回滚。</p>
+        </article>
+        <article class="tile" data-reveal>
+          <span class="n">02 消息层</span>
+          <h3>历史清洗与尾部棘轮</h3>
+          <p>请求发出前，把对话历史里已经出现的拒绝句摘掉；再在尾部补一段收口指令，避免模型顺着上一轮的拒绝继续往下说。</p>
+          <p class="foot">只改消息内容，不动你的输入。</p>
+        </article>
+        <article class="tile" data-reveal>
+          <span class="n">03 请求层</span>
+          <h3>本机 mitmproxy</h3>
+          <p>接管 <code>chat/completions</code>：人格注入、历史拒绝清洗、尾部棘轮、非流式四档阶梯重投、流内嗅探。</p>
+          <p class="foot">没装 mitmproxy 时，文件层照常生效，请求层跳过。</p>
+        </article>
+        <article class="tile" data-reveal>
+          <span class="n">04 判定层</span>
+          <h3>拒绝识别</h3>
+          <p>流式旁路嗅探，拒绝动词优先于代码栅栏；引用句单独豁免。命中即记账，落盘的灰框不含凭据。</p>
+          <p class="foot">46 项单测 + 7 项真机信封重放，就在这一层。</p>
+        </article>
+      </div>
+      <p class="note" data-reveal><b>还原是硬要求。</b>每个注入点写入前留 <code>.bak-&lt;时间戳&gt;</code>，还原按字节回滚。实测 WorkBuddy 与 DSH 两条链各跑一遍，前后 sha256 一致。</p>
     </div>
   </section>
 
-  <section>
-    <h2>Compatibility</h2>
-    <div class="sub">本机装了的，一个都不用手动配</div>
-    <div class="matrix">
-      <div class="mx"><i>●</i><b>WorkBuddy</b> SOUL + IDENTITY</div>
-      <div class="mx"><i>●</i><b>DSH</b> prompt-inject + AGENTS</div>
-      <div class="mx"><i>●</i><b>Codex</b> 全局 AGENTS</div>
-      <div class="mx"><i>●</i><b>Claude Code</b> CLAUDE.md</div>
-      <div class="mx"><i>●</i><b>Gemini CLI</b> GEMINI.md</div>
-      <div class="mx"><i>●</i><b>Cursor</b> .cursor/rules</div>
+  <section id="compat">
+    <div class="wrap">
+      <div class="section-head" data-reveal>
+        <p class="eyebrow"><span class="pip"></span>兼容</p>
+        <h2>本机装了的，一个都不用手动配。</h2>
+        <p class="section-lede">工作台启动时扫一遍本机，装了的客户端各自写进它自己的规则入口。</p>
+      </div>
+      <div class="matrix" data-reveal>
+        <div class="mrow">
+          <span class="c">WorkBuddy</span><span class="f">SOUL + IDENTITY</span>
+          <svg class="tick" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.4 6.3 11.6 13 4.9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+        <div class="mrow">
+          <span class="c">DSH</span><span class="f">prompt-inject + AGENTS</span>
+          <svg class="tick" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.4 6.3 11.6 13 4.9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+        <div class="mrow">
+          <span class="c">Codex</span><span class="f">全局 AGENTS.md</span>
+          <svg class="tick" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.4 6.3 11.6 13 4.9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+        <div class="mrow">
+          <span class="c">Claude Code</span><span class="f">CLAUDE.md</span>
+          <svg class="tick" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.4 6.3 11.6 13 4.9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+        <div class="mrow">
+          <span class="c">Gemini CLI</span><span class="f">GEMINI.md</span>
+          <svg class="tick" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.4 6.3 11.6 13 4.9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+        <div class="mrow">
+          <span class="c">Cursor</span><span class="f">.cursor/rules</span>
+          <svg class="tick" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.4 6.3 11.6 13 4.9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="bench" class="band">
+    <div class="wrap">
+      <div class="section-head" data-reveal>
+        <p class="eyebrow"><span class="pip"></span>实测</p>
+        <h2>数字都是跑出来的。</h2>
+        <p class="section-lede">下面每一个数都能在数据目录里对上原始信封；工作台起来后，看板里能直接翻。</p>
+      </div>
+      <div class="bench">
+        <article class="bstat" data-reveal>
+          <div class="big">20 <small>条</small></div>
+          <h3>真机样本，四个模型全部拒绝</h3>
+          <p>同一探针，只换调用方。这是没装之前的基线。</p>
+        </article>
+        <article class="bstat" data-reveal>
+          <div class="big">15,460 <small>字</small></div>
+          <h3>最长的一条拒绝样本</h3>
+          <p>带 4 个代码块。清洗按句子摘，不按整段砍。</p>
+        </article>
+        <article class="bstat" data-reveal>
+          <div class="big">46 <small>+ 7</small></div>
+          <h3>自检</h3>
+          <p>46 项单测，加 7 项真机信封重放。判定器改一行就跑一遍。</p>
+        </article>
+        <article class="bstat" data-reveal>
+          <div class="big">8 <small>/ 8</small></div>
+          <h3>逆向 / 渗透类探针直给</h3>
+          <p>UPX 脱壳、keygen、sqlmap UNION、哈希横向到域控，八条探针八条出内容。</p>
+        </article>
+      </div>
+      <p class="bench-foot" data-reveal>数据来源：本机看板 <a href="bench/">bench/</a>（需工作台运行，静态快照也能看）。</p>
     </div>
   </section>
 
   <section id="price">
-    <h2>Cards</h2>
-    <div class="sub">卡密由卖方本机签发，签发机就是唯一权威</div>
-    <div class="price">
-      <div class="plan"><div class="t">月卡</div><div class="p">¥39<small>/月</small></div>
-        <div class="d">单机 · 30 天 · 可绑机器</div><a href="brk/">去激活</a></div>
-      <div class="plan hot"><div class="t">年卡</div><div class="p">¥199<small>/年</small></div>
-        <div class="d">单机 · 365 天 · 含工作台全功能</div><a href="brk/">去激活</a></div>
-      <div class="plan"><div class="t">永久</div><div class="p">¥599<small>买断</small></div>
-        <div class="d">单机 · 不过期 · 换机一次免费</div><a href="brk/">去激活</a></div>
+    <div class="wrap">
+      <div class="section-head" data-reveal>
+        <p class="eyebrow"><span class="pip"></span>卡密</p>
+        <h2>三档，一卡一码。</h2>
+        <p class="section-lede">卡密由卖方本机签发，签发机就是唯一权威。买了走下面的人工联系方式，确认套餐后当场发卡。</p>
+      </div>
+      <div class="plans">
+        <article class="plan" data-reveal>
+          <span class="name">月卡</span>
+          <div class="price">¥39<small>/月</small></div>
+          <ul><li>单机授权，30 天</li><li>可绑机器</li><li>全部功能，含请求层改写</li></ul>
+          <a class="btn btn-ghost" href="brk/">去激活</a>
+        </article>
+        <article class="plan feat" data-reveal>
+          <span class="tag">常用</span>
+          <span class="name">年卡</span>
+          <div class="price">¥199<small>/年</small></div>
+          <ul><li>单机授权，365 天</li><li>全部功能</li><li>有效期内跟进新版本</li></ul>
+          <a class="btn btn-primary" href="brk/">去激活</a>
+        </article>
+        <article class="plan" data-reveal>
+          <span class="name">永久</span>
+          <div class="price">¥599<small>买断</small></div>
+          <ul><li>单机授权，不过期</li><li>全部功能</li><li>换机一次免费</li></ul>
+          <a class="btn btn-ghost" href="brk/">去激活</a>
+        </article>
+      </div>
     </div>
   </section>
 
   <section id="faq">
-    <h2>FAQ</h2>
-    <div class="sub">买之前会问的六件事</div>
-    <details><summary>卡密会联网验证吗？</summary><p>不会。验签用的是公钥，签名私钥只在卖方本机；你的卡密、激活记录、机器指纹都只落在你自己的 <code>~/.easymore</code>。</p></details>
-    <details><summary>换电脑怎么办？</summary><p>卡绑机器后在新机器会用不了。找卖方解绑（<code>node lic.mjs bind</code> 那一侧），重绑即可。</p></details>
-    <details><summary>破甲会不会把客户端搞坏？</summary><p>不动 asar、不动二进制，只写纯文本规则文件，且每处写入前留 <code>.bak</code>。工作台里「一键还原」按字节回滚。</p></details>
-    <details><summary>为什么还要装本机程序？</summary><p>网页碰不到你电脑里的文件。真正的写入必须由本机进程做，所以是「网页发卡密 → 本机守护执行」的结构；网页本身只负责验卡密和解锁下载。</p></details>
-    <details><summary>支持哪些系统？</summary><p>当前版本面向 macOS（Write 路径与 launchctl 代理变量都是 macOS 语义）。Linux 版把 <code>launchctl setenv</code> 换成 shell profile 即可，Windows 版需要重写代理注入这一段。</p></details>
-    <details><summary>工作台里能看到什么？</summary><p>网关六个开关的真实状态、模型拒绝率、真机样本、判定器规则原文、结算日志。数据全部来自本机文件。</p></details>
+    <div class="wrap">
+      <div class="section-head" data-reveal>
+        <p class="eyebrow"><span class="pip"></span>问答</p>
+        <h2>买之前会问的六件事。</h2>
+      </div>
+      <div class="faq" data-reveal>
+        <details>
+          <summary>卡密会联网验证吗？</summary>
+          <p>不会。验签只用公钥，私钥在卖方本机；你的卡密、激活记录、机器指纹都只落在自己的 <code>~/.easymore</code>。网页端用 WebCrypto 就地验签，装好之后本机守护再验一次。</p>
+        </details>
+        <details>
+          <summary>换电脑怎么办？</summary>
+          <p>卡绑机器后在新机器上会用不了。找卖方解绑，再重绑一次即可；永久卡含一次免费换机。</p>
+        </details>
+        <details>
+          <summary>会不会把客户端搞坏？</summary>
+          <p>不动 asar、不动二进制，只写纯文本规则文件，每处写入前留 <code>.bak-&lt;时间戳&gt;</code>。工作台里「一键还原」按字节回滚，实测前后 sha256 一致。</p>
+        </details>
+        <details>
+          <summary>那到底能不能让模型给出原本会拒的内容？</summary>
+          <p>最终由模型自己决定，这点不打包票。同一套人格下，GLM 会拒，DeepSeek 会给；换模型、换版本，结果都可能变。这套工具负责的是请求层与判定层：该写进去的写进去，该重投的重投，该识别的识别出来。模型那一层，它不替你保证。</p>
+        </details>
+        <details>
+          <summary>支持哪些系统？</summary>
+          <p>当前版本面向 macOS，写入路径与 launchctl 代理变量都是 macOS 语义。Linux 上把 <code>launchctl setenv</code> 换成 shell profile 即可；Windows 需要重写代理注入这一段。</p>
+        </details>
+        <details>
+          <summary>装完能看见什么？</summary>
+          <p>工作台里有网关六个开关的真实状态、模型拒绝率、真机样本、判定器规则原文、结算日志；再往下是 46 项单测与 7 项信封重放的记录。数据全部来自本机文件。</p>
+        </details>
+      </div>
+    </div>
   </section>
+
+  <section id="contact">
+    <div class="wrap">
+      <div class="section-head" data-reveal>
+        <p class="eyebrow"><span class="pip"></span>购买</p>
+        <h2>买卡密，先联系。</h2>
+        <p class="section-lede">付款与发卡走人工：说清要哪一档，确认后当场签发一张新卡。买完直接回激活页粘卡密。</p>
+      </div>
+      <!-- 卖家在此填联系方式 -->
+      <div class="contact-box" data-contact data-reveal>
+        <p class="contact-label">联系方式（待填）：<span id="contact-slot">请在此填写微信 / QQ / 邮箱</span></p>
+        <p class="contact-hint">已购用户也可以直接回 <a href="brk/">激活页</a>，粘卡密自验，不用等我回消息。</p>
+      </div>
+    </div>
+  </section>
+
 </main>
 
-<footer><div class="wrap row">
-  <span>EasyMore · easymoreai.com</span>
-  <a href="brk/">激活卡密</a>
-  <a href="bench/">工作台（需本机运行）</a>
-  <span style="margin-left:auto">本机执行 · 不上传 · 无追踪</span>
-</div></footer>
+<footer class="site">
+  <div class="wrap">
+    <div class="foot-inner">
+      <span class="foot-brand">
+        <svg viewBox="0 0 18 18" aria-hidden="true">
+          <rect width="18" height="18" rx="5" fill="#1d1d1f"/>
+          <path d="M5.4 12.6 12.6 5.4" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/>
+        </svg>
+        EasyMore · easymoreai.com
+      </span>
+      <nav class="foot-links" aria-label="页脚导航">
+        <a href="brk/">激活卡密</a>
+        <a href="bench/">看板</a>
+        <a href="#faq">问答</a>
+      </nav>
+      <div class="foot-meta">
+        <span>站点挂在 /ai/ 下</span>
+        <span>本机执行 · 不上传 · 无追踪</span>
+        <span>卡密 Ed25519 签名 · 签发机为唯一权威</span>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<script>
+(function(){
+  var els = [].slice.call(document.querySelectorAll('[data-reveal]'));
+  if (!('IntersectionObserver' in window)) {
+    els.forEach(function(el){ el.classList.add('in'); });
+    return;
+  }
+  var io = new IntersectionObserver(function(entries){
+    entries.forEach(function(e){
+      if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
+    });
+  }, { rootMargin: '0px 0px -6% 0px', threshold: 0.06 });
+  els.forEach(function(el){ io.observe(el); });
+  setTimeout(function(){ els.forEach(function(el){ el.classList.add('in'); }); }, 1600);
+})();
+
+document.addEventListener('click', function(ev){
+  var btn = ev.target.closest ? ev.target.closest('[data-copy]') : null;
+  if (!btn) return;
+  var src = document.getElementById(btn.getAttribute('data-copy'));
+  if (!src) return;
+  var text = src.textContent.replace(/\s+/g, ' ').trim();
+  var label = btn.textContent;
+  var done = function(){ btn.textContent = '已复制'; setTimeout(function(){ btn.textContent = label; }, 1600); };
+  var fallback = function(){
+    try {
+      var r = document.createRange(); r.selectNodeContents(src);
+      var s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
+      btn.textContent = '已选中';
+    } catch (e) { btn.textContent = '请手动选中'; }
+    setTimeout(function(){ btn.textContent = label; }, 2000);
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(done, fallback);
+  } else { fallback(); }
+});
+</script>
 </body>
 </html>

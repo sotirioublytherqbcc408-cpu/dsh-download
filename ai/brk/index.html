@@ -5,124 +5,453 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>激活卡密 · EasyMore 破甲工作台</title>
 <meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#fbfbfd">
 <style>
-:root{--bg:#06090a;--line:#1a2325;--line2:#243033;--ink:#dce8e3;--dim:#6d7f79;--dim2:#4b5a56;
---grn:#2fd39a;--grn2:#8ff5cc;--amb:#f3c552;--red:#ff8080;
---mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace}
-*{box-sizing:border-box}
-body{margin:0;min-height:100vh;background:
- radial-gradient(900px 460px at 50% -12%,rgba(47,211,154,.13),transparent 62%),var(--bg);
- color:var(--ink);font:14px/1.65 var(--mono);padding:48px 20px 80px}
-.box{max-width:660px;margin:0 auto}
-.back{color:var(--dim);font-size:11.5px}
-h1{font-size:24px;margin:14px 0 6px;letter-spacing:-.01em;color:#f3fffb}
-.sub{color:var(--dim);font-size:12px;margin:0 0 22px}
-.card{border:1px solid var(--line);background:linear-gradient(180deg,#0b1011,#080b0c);padding:18px}
-label{display:block;font-size:10.5px;letter-spacing:.16em;color:var(--dim);margin-bottom:7px}
-textarea,input{width:100%;background:#070b0c;border:1px solid var(--line);color:#eafff7;padding:11px 12px;
- font:12px/1.5 var(--mono);letter-spacing:.04em;resize:vertical}
-textarea:focus,input:focus{outline:0;border-color:rgba(47,211,154,.6)}
-button{margin-top:11px;padding:10px 16px;background:linear-gradient(180deg,rgba(47,211,154,.25),rgba(47,211,154,.12));
- border:1px solid rgba(47,211,154,.55);color:#c8ffe8;font:12.5px var(--mono);cursor:pointer}
-button:hover{filter:brightness(1.1)}
-.msg{margin-top:10px;font-size:11.8px;min-height:18px;color:var(--dim)}
-.msg.ok{color:var(--grn2)}.msg.bad{color:var(--red)}
-.out{display:none;margin-top:16px}
+:root{
+  --bg:#fbfbfd;
+  --surface:#ffffff;
+  --surface-2:#f5f5f7;
+  --ink:#1d1d1f;
+  --ink-2:#6e6e73;
+  --ink-3:#86868b;
+  --hair:#d2d2d7;
+  --hair-soft:#e8e8ed;
+  --accent:#0a84ff;
+  --accent-deep:#0071e3;
+  --accent-2:#5e5ce6;
+  --ok:#248a3d;
+  --err:#d70015;
+  --radius:20px;
+  --radius-sm:12px;
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Helvetica Neue","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;
+}
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0;min-height:100vh;background:var(--bg);color:var(--ink);
+  font-family:var(--font);font-size:16px;line-height:1.55;letter-spacing:-.005em;
+  -webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;
+}
+body::before{content:"";position:fixed;left:50%;top:-320px;width:min(1100px,150vw);height:620px;
+  transform:translateX(-50%);pointer-events:none;
+  background:radial-gradient(closest-side,rgba(10,132,255,.12),rgba(94,92,230,.06) 58%,transparent 80%)}
+a{color:var(--accent);text-decoration:none}
+::selection{background:rgba(10,132,255,.18)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:6px}
+.wrap{position:relative;width:100%;max-width:640px;margin:0 auto;padding:0 24px}
+
+header.site{position:sticky;top:0;z-index:20;background:rgba(251,251,253,.82);
+  -webkit-backdrop-filter:saturate(180%) blur(18px);backdrop-filter:saturate(180%) blur(18px);
+  border-bottom:1px solid rgba(0,0,0,.07)}
+.nav-inner{max-width:640px;margin:0 auto;padding:0 24px;height:54px;display:flex;align-items:center;gap:16px}
+.brand{display:inline-flex;align-items:center;gap:9px;color:var(--ink);font-weight:600;font-size:15px;letter-spacing:-.015em}
+.brand svg{width:18px;height:18px;flex:none}
+.brand-sub{color:var(--ink-3);font-weight:400;font-size:12.5px;padding-left:10px;border-left:1px solid var(--hair)}
+.back{margin-left:auto;color:var(--ink-2);font-size:13px}
+.back:hover{color:var(--ink)}
+
+main{padding:clamp(40px,6vw,64px) 0 clamp(40px,6vw,64px)}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;margin:0;color:var(--ink-3);font-size:12px;font-weight:600;letter-spacing:.14em}
+.eyebrow .pip{width:6px;height:6px;border-radius:50%;flex:none;background:linear-gradient(135deg,var(--accent),var(--accent-2))}
+h1{margin:16px 0 0;font-size:clamp(32px,5.2vw,44px);line-height:1.1;letter-spacing:-.035em;font-weight:600}
+.lede{margin:14px 0 0;color:var(--ink-2);font-size:16px;line-height:1.62;max-width:52ch}
+.lede code{font-family:var(--mono);font-size:.86em;background:var(--surface-2);
+  border:1px solid var(--hair-soft);border-radius:6px;padding:1px 5px;color:var(--ink)}
+
+.panel{margin:30px 0 0;background:var(--surface);border:1px solid var(--hair-soft);
+  border-radius:var(--radius);padding:26px 26px 28px;box-shadow:0 1px 2px rgba(0,0,0,.02)}
+.panel-head{display:flex;align-items:center;gap:10px;margin:0 0 14px}
+.panel-head h2{margin:0;font-size:15px;font-weight:600;letter-spacing:-.01em}
+.chip{margin-left:auto;font-family:var(--mono);font-size:11px;color:var(--ink-3);
+  border:1px solid var(--hair-soft);border-radius:980px;padding:2px 9px;background:var(--surface-2)}
+.chip.on{color:var(--ok);border-color:rgba(36,138,61,.28);background:rgba(36,138,61,.07)}
+
+label.flabel{display:block;font-size:12.5px;font-weight:600;color:var(--ink-3);letter-spacing:.04em;margin:0 0 8px}
+textarea{display:block;width:100%;resize:vertical;min-height:72px;padding:13px 14px;
+  background:var(--surface-2);border:1px solid var(--hair-soft);border-radius:var(--radius-sm);
+  color:var(--ink);font-family:var(--mono);font-size:12.5px;line-height:1.6;letter-spacing:.02em;
+  transition:border-color .2s ease,background-color .2s ease}
+textarea::placeholder{color:var(--ink-3)}
+textarea:focus{outline:0;background:#fff;border-color:rgba(10,132,255,.55);box-shadow:0 0 0 4px rgba(10,132,255,.1)}
+
+.actions{display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin:14px 0 0}
+button.primary{height:42px;padding:0 22px;border:1px solid transparent;border-radius:980px;
+  background:var(--accent);color:#fff;font-family:inherit;font-size:14.5px;font-weight:500;letter-spacing:-.01em;
+  cursor:pointer;transition:background-color .2s ease,transform .2s ease,opacity .2s ease}
+button.primary:hover{background:var(--accent-deep)}
+button.primary:active{transform:scale(.985)}
+button.primary[disabled]{opacity:.6;cursor:default;transform:none}
+.micro{color:var(--ink-3);font-size:12.5px}
+
+.msg{margin:12px 0 0;min-height:20px;font-size:13.5px;line-height:1.6;color:var(--ink-2);letter-spacing:0}
+.msg.ok{color:var(--ok)}
+.msg.bad{color:var(--err)}
+.msg b{font-weight:600}
+
+.out{display:none;margin:22px 0 0;padding-top:22px;border-top:1px solid var(--hair-soft)}
 .out.show{display:block}
-.kv{display:grid;grid-template-columns:92px 1fr;gap:4px 10px;font-size:11.8px;margin-bottom:12px}
-.kv .k{color:var(--dim)}
-pre{margin:10px 0 0;padding:12px;background:#060a0b;border:1px solid var(--line);color:#b6f7de;
- font-size:11.5px;white-space:pre-wrap;word-break:break-all}
-.copy{font-size:10.5px;color:var(--dim);border:1px solid var(--line2);padding:2px 8px;cursor:pointer;margin-top:8px;display:inline-block}
-.copy:hover{color:var(--grn2);border-color:rgba(47,211,154,.5)}
-.hint{color:var(--dim2);font-size:10.8px;margin-top:14px;line-height:1.7}
-a{color:var(--grn)}
+.out-head{display:flex;align-items:center;gap:9px;margin:0 0 14px}
+.out-head .badge{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;
+  color:var(--ok);background:rgba(36,138,61,.08);border:1px solid rgba(36,138,61,.22);
+  border-radius:980px;padding:3px 10px 3px 8px}
+.out-head .badge svg{width:12px;height:12px}
+.out-head .fallback-tag{font-size:12px;color:var(--ink-3);letter-spacing:0}
+
+dl.kv{margin:0 0 20px;border-top:1px solid var(--hair-soft)}
+dl.kv > div{display:grid;grid-template-columns:82px minmax(0,1fr);gap:14px;
+  padding:11px 0;border-bottom:1px solid var(--hair-soft)}
+dl.kv dt{margin:0;color:var(--ink-3);font-size:13px}
+dl.kv dd{margin:0;font-size:13.5px;word-break:break-word}
+#o-plan{font-weight:500}
+#o-id{font-family:var(--mono);font-size:12.5px;color:var(--ink-2)}
+
+.step{margin:0 0 18px}
+.step:last-of-type{margin-bottom:0}
+.code{margin:9px 0 0}
+.code pre{margin:0;padding:13px 15px;background:var(--surface-2);border:1px solid var(--hair-soft);
+  border-radius:var(--radius-sm);font-family:var(--mono);font-size:11.5px;line-height:1.7;color:var(--ink-2);
+  white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-all;color:#3a3a3c}
+.code-actions{display:flex;justify-content:flex-end;margin:8px 0 0}
+.copy{height:28px;padding:0 12px;border-radius:980px;
+  background:#fff;border:1px solid var(--hair);color:var(--ink-2);font-family:inherit;
+  font-size:11.5px;cursor:pointer;transition:color .2s ease,border-color .2s ease}
+.copy:hover{color:var(--ink);border-color:#b9b9c0}
+.dl-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:9px 0 0}
+.dl-row a.btn-sm{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 16px;border-radius:980px;
+  border:1px solid var(--hair);background:#fff;color:var(--ink);font-size:13px;font-weight:500;
+  transition:border-color .2s ease,background-color .2s ease}
+.dl-row a.btn-sm:hover{border-color:#b9b9c0;background:#fdfdfe}
+.dl-row .path{font-family:var(--mono);font-size:11.5px;color:var(--ink-3);word-break:break-all}
+
+.hint{margin:20px 0 0;padding-top:18px;border-top:1px solid var(--hair-soft);
+  color:var(--ink-3);font-size:13px;line-height:1.7}
+.hint code{font-family:var(--mono);font-size:.88em;background:var(--surface-2);
+  border:1px solid var(--hair-soft);border-radius:6px;padding:1px 5px;color:var(--ink-2)}
+.hint strong{color:var(--ink-2);font-weight:600}
+
+details.fallback{margin:18px 0 0;border:1px solid var(--hair-soft);border-radius:var(--radius-sm);
+  background:var(--surface);padding:0 16px}
+details.fallback summary{cursor:pointer;list-style:none;padding:14px 24px 14px 0;position:relative;
+  font-size:13.5px;color:var(--ink-2)}
+details.fallback summary::-webkit-details-marker{display:none}
+details.fallback summary::after{content:"";position:absolute;right:4px;top:50%;width:7px;height:7px;
+  border-right:1.5px solid var(--ink-3);border-bottom:1.5px solid var(--ink-3);
+  transform:translateY(-70%) rotate(45deg);transition:transform .25s ease}
+details.fallback[open] summary::after{transform:translateY(-28%) rotate(-135deg)}
+details.fallback p{margin:0 0 12px;color:var(--ink-3);font-size:13px;line-height:1.65}
+details.fallback .code{margin-bottom:14px}
+
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:26px 0 0;
+  border-top:1px solid var(--hair);padding:0;list-style:none}
+.facts li{padding:18px 16px 0;border-left:1px solid var(--hair-soft);min-width:0}
+.facts li:first-child{border-left:0;padding-left:0}
+.facts b{display:block;font-size:13.5px;font-weight:600;letter-spacing:-.01em}
+.facts span{display:block;margin-top:5px;color:var(--ink-3);font-size:12.5px;line-height:1.5}
+
+footer.site{position:relative;border-top:1px solid var(--hair);margin-top:clamp(40px,6vw,64px);padding:24px 0 48px;
+  color:var(--ink-3);font-size:12.5px}
+.foot-inner{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center}
+.foot-inner a{color:var(--ink-3)}
+.foot-inner a:hover{color:var(--ink)}
+.foot-inner .sp{margin-left:auto}
+
+@media(max-width:680px){
+  .wrap,.nav-inner{padding-left:20px;padding-right:20px}
+  .brand-sub{display:none}
+  .panel{padding:22px 20px 24px}
+  .facts{grid-template-columns:1fr}
+  .facts li{padding:14px 0 0;border-left:0;border-top:1px solid var(--hair-soft)}
+  .facts li:first-child{border-top:0;padding-top:0}
+  .foot-inner .sp{margin-left:0;width:100%}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body>
-<div class="box">
-  <a class="back" href="../">← 回首页</a>
-  <h1>激活卡密</h1>
-  <p class="sub">粘卡密，本页用公钥就地验签；通过后解锁安装命令。不上传、不联网。</p>
 
-  <div class="card">
-    <label>卡密</label>
-    <textarea id="key" rows="3" placeholder="EM-XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX.XXXXXXXXXXXXXXXX" spellcheck="false" autocomplete="off"></textarea>
-    <button id="go">验签并解锁</button>
-    <div class="msg" id="msg"></div>
-
-    <div class="out" id="out">
-      <div class="kv">
-        <span class="k">套餐</span><span id="o-plan">—</span>
-        <span class="k">到期</span><span id="o-exp">—</span>
-        <span class="k">卡号</span><span id="o-id">—</span>
-        <span class="k">备注</span><span id="o-note">—</span>
-      </div>
-      <label>① 安装并启动（整段复制到终端）</label>
-      <pre id="cmd"></pre>
-      <span class="copy" id="copy">复制命令</span>
-      <label style="margin-top:16px">② 或者先下载安装包</label>
-      <pre id="dl"></pre>
-      <div class="hint">
-        装完会自动打开 <code>http://127.0.0.1:18890</code>，再用这张卡密解锁工作台。<br>
-        卡密只在本机验签；激活记录落在 <code>~/.easymore</code>，不上传。
-      </div>
-    </div>
+<header class="site">
+  <div class="nav-inner">
+    <a class="brand" href="../">
+      <svg viewBox="0 0 18 18" aria-hidden="true">
+        <defs><linearGradient id="mg" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#0a84ff"/><stop offset="1" stop-color="#5e5ce6"/>
+        </linearGradient></defs>
+        <rect width="18" height="18" rx="5" fill="url(#mg)"/>
+        <path d="M5.4 12.6 12.6 5.4" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/>
+        <circle cx="12.7" cy="12.7" r="1.05" fill="#fff" opacity=".9"/>
+      </svg>
+      <span>EasyMore</span>
+      <span class="brand-sub">破甲工作台</span>
+    </a>
+    <a class="back" href="../">← 回首页</a>
   </div>
-</div>
+</header>
+
+<main>
+  <div class="wrap">
+    <p class="eyebrow"><span class="pip"></span>激活</p>
+    <h1>激活卡密</h1>
+    <p class="lede">粘进来，这个页面用 <code>../dl/pub.pem</code> 里的公钥就地验签，通过后给你安装命令。不上传，不联网。</p>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h2>你的卡密</h2>
+        <span class="chip" id="pk">公钥未载入</span>
+      </div>
+
+      <label class="flabel" for="key">格式 EM-前半.后半</label>
+      <textarea id="key" rows="3" spellcheck="false" autocomplete="off" autocapitalize="off"
+        placeholder="EM-XXXXXXXXXXXXXXXX.XXXXXXXXXXXXXXXX"></textarea>
+
+      <div class="actions">
+        <button class="primary" id="go" type="button">验签并解锁</button>
+        <span class="micro">整段粘，空格和换行会被忽略</span>
+      </div>
+
+      <p class="msg" id="msg" role="status" aria-live="polite"></p>
+
+      <div class="out" id="out">
+        <div class="out-head">
+          <span class="badge">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.4 6.3 11.6 13 4.9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            已解锁
+          </span>
+          <span class="fallback-tag" id="o-mode"></span>
+        </div>
+
+        <dl class="kv">
+          <div><dt>套餐</dt><dd id="o-plan">—</dd></div>
+          <div><dt>到期</dt><dd id="o-exp">—</dd></div>
+          <div><dt>卡号</dt><dd id="o-id">—</dd></div>
+          <div><dt>备注</dt><dd id="o-note">—</dd></div>
+        </dl>
+
+        <div class="step">
+          <label class="flabel">① 安装并启动 · 整段复制到终端</label>
+          <div class="code">
+            <pre id="cmd"></pre>
+            <div class="code-actions">
+              <button class="copy" id="copy" type="button">复制命令</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="step">
+          <label class="flabel">② 或者先下载安装包</label>
+          <div class="dl-row">
+            <a class="btn-sm" id="dl-go" href="../dl/easymore.tar.gz" download>下载 easymore.tar.gz</a>
+            <span class="path" id="dl">—</span>
+          </div>
+        </div>
+
+        <p class="hint">
+          装完会自动打开 <code>http://127.0.0.1:18890</code>，再用这张卡密解锁工作台。<br>
+          <strong>这行命令里有你的卡密，别贴到群里或截图里。</strong>激活记录只落在本机 <code>~/.easymore</code>。
+        </p>
+      </div>
+    </section>
+
+    <details class="fallback">
+      <summary>浏览器没有 Ed25519，或者这台机器离线？</summary>
+      <p>页面上验签只是为了先看见卡信息。卡密真正的校验在本机守护里跑，命令格式是固定的：</p>
+      <div class="code">
+        <pre>curl -fsSL http://easymoreai.com/ai/dl/install.sh | bash -s -- '你的卡密'</pre>
+      </div>
+    </details>
+
+    <ul class="facts">
+      <li><b>本机验签</b><span>公钥 Ed25519，私钥只在签发机</span></li>
+      <li><b>一卡一码</b><span>可绑机器、可到期、可回收</span></li>
+      <li><b>可还原</b><span>按字节回滚，sha256 前后一致</span></li>
+    </ul>
+  </div>
+</main>
+
+<footer class="site">
+  <div class="wrap foot-inner">
+    <span>EasyMore · easymoreai.com</span>
+    <a href="../">回首页</a>
+    <a href="../bench/">看板</a>
+    <span class="sp">卡密不上传 · 无追踪</span>
+  </div>
+</footer>
 
 <script>
-const A32='ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
-const BASE=new URL('../dl/', location.href).href;  // /ai/brk/ → /ai/dl/ ；本地 /brk/ → /dl/
-const b32=(s)=>{let bits=0,val=0;const out=[];
-  for(const ch of s.toUpperCase().replace(/[^A-Z2-7]/g,'')){const i=A32.indexOf(ch);if(i<0)continue;
-    val=(val<<5)|i;bits+=5;if(bits>=8){out.push((val>>>(bits-8))&255);bits-=8;}}
-  return new Uint8Array(out);};
-const der=(pem)=>{const b=atob(pem.replace(/-----[^-]+-----/g,'').replace(/\s+/g,''));const u=new Uint8Array(b.length);
-  for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u;};
+(function () {
+  'use strict';
 
-async function verify(pem, payload, sig){
-  const k=await crypto.subtle.importKey('spki',der(pem),{name:'Ed25519'},false,['verify']);
-  return crypto.subtle.verify({name:'Ed25519'},k,sig,payload);
-}
+  var A32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+  // /ai/brk/ → /ai/dl/ ；本地 /brk/ → /dl/
+  var BASE = new URL('../dl/', location.href).href;
 
-const $=(s)=>document.querySelector(s);
-let PUBPEM=null;
-(async()=>{try{const r=await fetch(BASE+'pub.pem',{cache:'no-store'});if(r.ok)PUBPEM=await r.text();}catch(e){}})();
+  var $ = function (s) { return document.querySelector(s); };
 
-$('#go').onclick=async()=>{
-  const msg=$('#msg'); msg.className='msg'; msg.textContent='验签中…';
-  const raw=$('#key').value.trim().replace(/\s+/g,'');
-  const m=raw.match(/^([A-Z]{2,4})-([A-Z2-7]+)\.([A-Z2-7]+)$/i);
-  if(!m){msg.className='msg bad';msg.textContent='格式不对：应为 EM-前半段.后半段，注意中间那个点。';return;}
-  if(!PUBPEM){msg.className='msg bad';msg.textContent='公钥没取到（被拦截或离线）';return;}
-  let ok=false,payload=null;
-  try{
-    const pb=b32(m[2]), sig=b32(m[3]);
-    ok=await verify(PUBPEM,pb,sig);
-    if(ok) payload=JSON.parse(new TextDecoder().decode(pb));
-  }catch(e){ msg.className='msg bad'; msg.textContent='浏览器不支持 Ed25519 验签：'+e.message+'（可跳过本页，直接在终端跑安装命令，由本机守护验签）'; unlock(null,raw); return; }
-  if(!ok){msg.className='msg bad';msg.textContent='签名不对。这张卡不是本店签发的，或者被改过。';return;}
-  const now=Math.floor(Date.now()/1000);
-  if(payload.e&&now>payload.e){msg.className='msg bad';msg.textContent='这张卡已到期（'+new Date(payload.e*1000).toLocaleDateString()+'）';return;}
-  msg.className='msg ok'; msg.textContent='签名有效，已解锁。';
-  unlock(payload,raw);
-};
+  function b32(s) {
+    var bits = 0, val = 0, out = [];
+    var clean = String(s).toUpperCase().replace(/[^A-Z2-7]/g, '');
+    for (var i = 0; i < clean.length; i++) {
+      var idx = A32.indexOf(clean.charAt(i));
+      if (idx < 0) continue;
+      val = (val << 5) | idx; bits += 5;
+      if (bits >= 8) { out.push((val >>> (bits - 8)) & 255); bits -= 8; }
+    }
+    return new Uint8Array(out);
+  }
 
-function unlock(p,raw){
-  $('#out').classList.add('show');
-  $('#o-plan').textContent=p?p.p:'（本机验签）';
-  $('#o-exp').textContent=p?(p.e?new Date(p.e*1000).toISOString().slice(0,10):'永久'):'（本机验签）';
-  $('#o-id').textContent=p?p.i:'—';
-  $('#o-note').textContent=(p&&p.n)||'—';
-  const cmd=`curl -fsSL ${BASE}install.sh | bash -s -- '${raw}'`;
-  $('#cmd').textContent=cmd;
-  $('#dl').textContent=`${BASE}easymore.tar.gz`;
-  $('#copy').onclick=async()=>{
-    try{await navigator.clipboard.writeText(cmd);$('#copy').textContent='已复制';}
-    catch{$('#copy').textContent='手动选中复制';}
-  };
-}
+  function der(pem) {
+    var body = String(pem).replace(/-----[^-]+-----/g, '').replace(/\s+/g, '');
+    var bin = atob(body);
+    var u = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+    return u;
+  }
+
+  async function verify(pem, payload, sig) {
+    var k = await crypto.subtle.importKey('spki', der(pem), { name: 'Ed25519' }, false, ['verify']);
+    return crypto.subtle.verify({ name: 'Ed25519' }, k, sig, payload);
+  }
+
+  var PUBPEM = null;
+  var pkChip = $('#pk');
+
+  fetch(BASE + 'pub.pem', { cache: 'no-store' })
+    .then(function (r) { return r.ok ? r.text() : null; })
+    .then(function (txt) {
+      if (txt && txt.indexOf('BEGIN PUBLIC KEY') !== -1) {
+        PUBPEM = txt;
+        pkChip.textContent = '公钥已载入';
+        pkChip.className = 'chip on';
+      }
+    })
+    .catch(function () { /* 离线时保持未载入 */ });
+
+  function normalize(raw) {
+    return String(raw)
+      .replace(/[\u200b-\u200d\ufeff\s]+/g, '')
+      .replace(/[－—–]/g, '-')
+      .replace(/[。．｡]/g, '.');
+  }
+
+  function setMsg(text, kind) {
+    var el = $('#msg');
+    el.className = 'msg' + (kind ? ' ' + kind : '');
+    el.textContent = text;
+  }
+
+  function unlock(payload, raw, mode) {
+    var p = payload;
+    var out = $('#out');
+    out.classList.add('show');
+
+    $('#o-plan').textContent = p ? (p.p || '—') : '（本机验签）';
+    $('#o-exp').textContent = p
+      ? (p.e ? new Date(p.e * 1000).toISOString().slice(0, 10) : '永久')
+      : '（本机验签）';
+    $('#o-id').textContent = p ? (p.i || '—') : '—';
+    $('#o-note').textContent = (p && p.n) ? p.n : '—';
+
+    $('#o-mode').textContent = mode === 'local' ? '本机验签' : '页面验签通过';
+
+    var cmd = "curl -fsSL " + BASE + "install.sh | bash -s -- '" + raw + "'";
+    $('#cmd').textContent = cmd;
+
+    var dlUrl = BASE + 'easymore.tar.gz';
+    $('#dl').textContent = dlUrl;
+    $('#dl-go').setAttribute('href', dlUrl);
+
+    var btn = $('#copy');
+    btn.onclick = async function () {
+      var label = btn.textContent;
+      try {
+        await navigator.clipboard.writeText(cmd);
+        btn.textContent = '已复制';
+      } catch (e) {
+        try {
+          var r = document.createRange();
+          r.selectNodeContents($('#cmd'));
+          var s = window.getSelection();
+          s.removeAllRanges(); s.addRange(r);
+          btn.textContent = '已选中';
+        } catch (e2) { btn.textContent = '请手动选中'; }
+      }
+      setTimeout(function () { btn.textContent = label; }, 1800);
+    };
+
+    try {
+      out.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    } catch (e) { /* 老浏览器忽略 */ }
+  }
+
+  $('#go').addEventListener('click', async function () {
+    var btn = $('#go');
+    var raw = normalize($('#key').value);
+    $('#out').classList.remove('show');   // 每次重验都先收起上一次的结果，避免旧卡信息误导
+
+    if (!raw) { setMsg('先粘卡密。格式 EM-前半.后半，中间是一个英文句点。', 'bad'); return; }
+
+    var m = raw.match(/^([A-Z]{2,4})-([A-Z2-7]+)\.([A-Z2-7]+)$/i);
+    if (!m) {
+      setMsg('格式不对：应为 EM-前半段.后半段，中间是一个英文句点。', 'bad');
+      return;
+    }
+
+    if (!PUBPEM) {
+      setMsg('公钥没取到（离线，或被拦了）。你仍可以在终端直接安装，由本机守护验签——命令在下面的折叠块里。', 'bad');
+      var fb = document.querySelector('details.fallback');
+      if (fb) fb.open = true;
+      return;
+    }
+
+    btn.disabled = true;
+    btn.textContent = '验签中…';
+    setMsg('');
+
+    var ok = false, payload = null, err = null;
+
+    try {
+      var pb = b32(m[2]);
+      var sig = b32(m[3]);
+      ok = await verify(PUBPEM, pb, sig);
+      if (ok) {
+        try { payload = JSON.parse(new TextDecoder().decode(pb)); } catch (e) { payload = {}; }
+      }
+    } catch (e) {
+      err = e;
+    } finally {
+      btn.disabled = false;
+      btn.textContent = '验签并解锁';
+    }
+
+    if (err) {
+      // 浏览器没有 Ed25519（Safari 16 以下的 WebCrypto 就没有）→ 降级到本机验签
+      setMsg('这个浏览器没有 Ed25519 验签能力。命令在下面，装好之后由本机守护验签。', 'ok');
+      unlock(null, raw, 'local');
+      return;
+    }
+
+    if (!ok) {
+      setMsg('签名不对。这张卡不是本店签发，或者被改过。', 'bad');
+      return;
+    }
+
+    var now = Math.floor(Date.now() / 1000);
+    if (payload && payload.e && now > payload.e) {
+      setMsg('这张卡已到期（' + new Date(payload.e * 1000).toISOString().slice(0, 10) + '）。', 'bad');
+      return;
+    }
+
+    setMsg('签名有效，已解锁。', 'ok');
+    unlock(payload, raw, 'page');
+  });
+
+  $('#key').addEventListener('keydown', function (e) {
+    if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+      e.preventDefault();
+      $('#go').click();
+    }
+  });
+})();
 </script>
 </body>
 </html>
