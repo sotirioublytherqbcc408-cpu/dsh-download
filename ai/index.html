@@ -527,7 +527,7 @@ html.js [data-reveal].in{opacity:1;transform:none}
         </details>
         <details>
           <summary>本地模型怎么选？</summary>
-          <p>装的时候用 <code>EASYMORE_MODEL_SIZE</code> 指定：<b>3b</b>（1.9GB，低配机）· <b>7b</b>（4.7GB，8GB 内存，默认）· <b>14b</b>（9GB，16GB 内存，中文明显更稳）· <b>32b</b>（20GB，32GB 内存，接近商用质量）。再往上就换 Q6/Q8 量化，体积翻倍、质量再上一截。跑不动大模型的机器，用 14B 出正文 + 上游写结构，比硬上 7B 好。</p>
+          <p>默认装 <b>Qwen2.5-7B-abliterate</b>（4.7GB，已去掉拒绝方向）：M2 Pro 实测 <b>22–25 tok/s</b>，露骨场景直出、不写免责。安装时一条 <code>ollama pull</code> 拉完即用，不需要梯子。想换档：<code>EASYMORE_MODEL_NAME</code> 指 14B/32B 的 abliterated 版本；想用自己的微调权重：<code>EASYMORE_MODEL_URL</code> 指 GGUF 直链 + <code>EASYMORE_MODEL_SHA</code> 校验。</p>
         </details>
       </div>
     </div>

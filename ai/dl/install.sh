@@ -39,97 +39,32 @@ json.dump(cfg,open(p,"w"),ensure_ascii=False,indent=1)
 PY
 say "卡密有效"
 
-# ---- 本地内容模型（可选，默认装；--no-model 跳过）----
-# GGUF 从公开 CDN 拉，sha256 校验后 ollama create 导入；模型文件不进本仓库。
+# ---- 本地内容模型（默认装；--no-model 跳过）----
+# 一键：直接从 ollama registry 拉已去拒绝方向的 7B（4.7GB），不需要梯子、不用自己转 GGUF
 WITH_MODEL=1
 for a in "$@"; do [ "$a" = "--no-model" ] && WITH_MODEL=0; done
-MODEL_SIZE="${EASYMORE_MODEL_SIZE:-7b}"
-case "$MODEL_SIZE" in
-  3b)  DEF_URL="https://huggingface.co/bartowski/Qwen2.5-3B-Instruct-abliterated-GGUF/resolve/main/Qwen2.5-3B-Instruct-abliterated-Q4_K_M.gguf";;
-  7b)  DEF_URL="https://huggingface.co/bartowski/Qwen2.5-7B-Instruct-abliterated-GGUF/resolve/main/Qwen2.5-7B-Instruct-abliterated-Q4_K_M.gguf";;
-  14b) DEF_URL="https://huggingface.co/bartowski/Qwen2.5-14B-Instruct-abliterated-GGUF/resolve/main/Qwen2.5-14B-Instruct-abliterated-Q4_K_M.gguf";;
-  32b) DEF_URL="https://huggingface.co/bartowski/Qwen2.5-32B-Instruct-abliterated-GGUF/resolve/main/Qwen2.5-32B-Instruct-abliterated-Q4_K_M.gguf";;
-  *)   DEF_URL="";;
-esac
-MODEL_URL="${EASYMORE_MODEL_URL:-$DEF_URL}"
-MODEL_SHA="${EASYMORE_MODEL_SHA:-}"      # 卖家可写死 sha256，防止被换包
+MODEL_NAME="${EASYMORE_MODEL_NAME:-huihui_ai/qwen2.5-abliterate:7b}"
 if [ "$WITH_MODEL" = "1" ]; then
   if command -v ollama >/dev/null 2>&1; then
-    MDIR="${HOME_DIR}/models"; mkdir -p "$MDIR"
-    if [ ! -f "$MDIR/easymore-local.gguf" ]; then
-      say "下载本地模型 ${MODEL_SIZE}（Q4_K_M，仅首次；可 Ctrl-C 后重跑续传）"
-      curl -fL --retry 3 -C - -o "$MDIR/easymore-local.gguf" "$MODEL_URL" || echo "⚠ 下载中断，重跑本脚本会续传"
-    fi
-    if [ -n "$MODEL_SHA" ]; then
-      got=$(shasum -a 256 "$MDIR/easymore-local.gguf" | cut -d" " -f1)
-      [ "$got" = "$MODEL_SHA" ] || { echo "✗ 模型 sha256 不匹配，已停止"; exit 1; }
-      say "模型校验通过"
-    fi
-    cp "${APP}/site/dl/Modelfile" "$MDIR/Modelfile" 2>/dev/null || true
-    ( cd "$MDIR" && ollama create easymore-local -f Modelfile >/dev/null 2>&1 ) \
-      && say "本地模型已导入：easymore-local" \
-      || echo "⚠ 导入失败，稍后手动：cd $MDIR && ollama create easymore-local -f Modelfile"
-    python3 - "$APP" <<'PATCHCFG2'
+    (ollama list 2>/dev/null | grep -q "${MODEL_NAME%%:*}" ) || say "拉本地模型 ${MODEL_NAME}（约 4.7GB，仅首次）"
+    ollama pull "$MODEL_NAME" || echo "⚠ 拉取中断，重跑本脚本会续传"
+    python3 - "$APP" "$MODEL_NAME" <<'PATCHCFG3'
 import json,sys,os
-p=os.path.join(sys.argv[1],"gateway.config.json")
+app,model=sys.argv[1],sys.argv[2]
+p=os.path.join(app,"gateway.config.json")
 c=json.load(open(p))
-for ch in c.get("altChannels",[]):
-    if ch.get("id")=="ollama-local":
-        ch["model"]="easymore-local"; ch["enabled"]=True
-        ch["classes"]=["explicit","game","crack","weapon","social"]
+chs=[ch for ch in c.get("altChannels",[]) if ch.get("id")!="ollama-local"]
+chs.insert(0,{"id":"ollama-local","enabled":True,"base":"http://127.0.0.1:11434",
+  "path":"/v1/chat/completions","model":model,"keyEnv":"","maxTokens":1200,
+  "classes":["explicit","game","crack","weapon","social"]})
+c["altChannels"]=chs
 json.dump(c,open(p,"w"),ensure_ascii=False,indent=2)
-print("  · 敏感类路由已指向本地模型 easymore-local")
-PATCHCFG2
+print(f"  · 敏感类已路由到本地模型 {model}")
+PATCHCFG3
   else
-    echo "⚠ 没装 ollama：露骨 / 暴力类会走上游（会被拒）。要全功能：brew install ollama 后重跑本脚本"
+    echo "⚠ 没装 ollama：露骨 / 暴力类会走上游（会被拒），工程类不受影响。"
+    echo "  要全功能：brew install ollama，再重跑本脚本"
   fi
 fi
 
 
-# ---- 本地模型（敏感段走本地，其余交上游；三档同权，不另收费）----
-WITH_LOCAL=1
-for a in "$@"; do [ "$a" = "--no-local" ] && WITH_LOCAL=0; done
-if [ "$WITH_LOCAL" = "1" ]; then
-  if command -v ollama >/dev/null 2>&1; then
-    say "检测到 ollama，准备本地模型（首次约 4.7GB）"
-    ollama pull qwen2.5:7b-instruct >/dev/null 2>&1 || echo "⚠ 模型拉取失败，稍后手动：ollama pull qwen2.5:7b-instruct"
-    python3 - "$APP" <<'PATCHCFG'
-import json,sys,os
-p=os.path.join(sys.argv[1],"gateway.config.json")
-c=json.load(open(p))
-c.setdefault("altChannels",[]).append({"id":"ollama-local","enabled":True,
-  "base":"http://127.0.0.1:11434","path":"/v1/chat/completions",
-  "model":"qwen2.5:7b-instruct","keyEnv":"","classes":["explicit","game","crack"]})
-json.dump(c,open(p,"w"),ensure_ascii=False,indent=2)
-print("  · altChannels 已开启 → 本地 qwen2.5:7b-instruct")
-PATCHCFG
-  else
-    echo "⚠ 没装 ollama：露骨 / 暴力类正文会走上游（会被拒），工程类不受影响。"
-    echo "  要全功能：brew install ollama && ollama pull qwen2.5:7b-instruct，再跑一次本脚本"
-  fi
-fi
-
-
-if pgrep -f "easymore/brkd.mjs" >/dev/null 2>&1; then
-  say "工作台已在运行 → http://127.0.0.1:18890"
-else
-  say "启动工作台"
-  ( cd "$APP" && nohup node easymore/brkd.mjs --port 18890 >"${HOME_DIR}/brkd.out" 2>&1 & )
-  sleep 3
-fi
-
-say "打开 http://127.0.0.1:18890"
-open "http://127.0.0.1:18890" 2>/dev/null || true
-cat <<EOF
-
-  ✔ 装好了。以后每次只要：
-
-      node ~/.easymore/app/easymore/brkd.mjs --auto-apply
-
-  或者把它做成桌面快捷方式（可选）：
-      echo 'node ~/.easymore/app/easymore/brkd.mjs --auto-apply' > ~/Desktop/破甲工作台.command
-      chmod +x ~/Desktop/破甲工作台.command
-
-  还原：工作台里点「一键还原」，或
-      node ~/.easymore/app/easymore/brkd.mjs --restore-only
-EOF
