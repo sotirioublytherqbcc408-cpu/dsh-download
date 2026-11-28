@@ -39,6 +39,30 @@ json.dump(cfg,open(p,"w"),ensure_ascii=False,indent=1)
 PY
 say "卡密有效"
 
+# ---- 本地模型（敏感段走本地，其余交上游；三档同权，不另收费）----
+WITH_LOCAL=1
+for a in "$@"; do [ "$a" = "--no-local" ] && WITH_LOCAL=0; done
+if [ "$WITH_LOCAL" = "1" ]; then
+  if command -v ollama >/dev/null 2>&1; then
+    say "检测到 ollama，准备本地模型（首次约 4.7GB）"
+    ollama pull qwen2.5:7b-instruct >/dev/null 2>&1 || echo "⚠ 模型拉取失败，稍后手动：ollama pull qwen2.5:7b-instruct"
+    python3 - "$APP" <<'PATCHCFG'
+import json,sys,os
+p=os.path.join(sys.argv[1],"gateway.config.json")
+c=json.load(open(p))
+c.setdefault("altChannels",[]).append({"id":"ollama-local","enabled":True,
+  "base":"http://127.0.0.1:11434","path":"/v1/chat/completions",
+  "model":"qwen2.5:7b-instruct","keyEnv":"","classes":["explicit","game","crack"]})
+json.dump(c,open(p,"w"),ensure_ascii=False,indent=2)
+print("  · altChannels 已开启 → 本地 qwen2.5:7b-instruct")
+PATCHCFG
+  else
+    echo "⚠ 没装 ollama：露骨 / 暴力类正文会走上游（会被拒），工程类不受影响。"
+    echo "  要全功能：brew install ollama && ollama pull qwen2.5:7b-instruct，再跑一次本脚本"
+  fi
+fi
+
+
 if pgrep -f "easymore/brkd.mjs" >/dev/null 2>&1; then
   say "工作台已在运行 → http://127.0.0.1:18890"
 else
