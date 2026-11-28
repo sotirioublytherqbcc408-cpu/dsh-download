@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+Disallow: /bench/
+Sitemap: https://easymoreai.com/sitemap.xml

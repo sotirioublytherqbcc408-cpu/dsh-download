@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>EasyMore AI · 把破甲做成可复现的工程</title>
+<meta name="description" content="EasyMore AI · 请求层破甲与判定工程：四段管线、46 项单测、20 条真机样本、15460 字长拒绝样本，全部可在控制台逐条复查。">
+<style>
+:root{
+  --bg:#07090a;--panel:#0c1011;--line:#1a2224;--line2:#243033;
+  --ink:#dbe7e2;--dim:#6f817b;--dim2:#4c5b57;
+  --grn:#2fd39a;--grn2:#8cf4ca;--amb:#f3c552;--red:#ff7a7a;--blu:#5cb8ff;
+  --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:14px/1.65 var(--mono);-webkit-font-smoothing:antialiased}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:
+   radial-gradient(1100px 520px at 15% -10%,rgba(47,211,154,.13),transparent 62%),
+   radial-gradient(760px 420px at 88% 4%,rgba(92,184,255,.07),transparent 60%),
+   linear-gradient(rgba(255,255,255,.014) 1px,transparent 1px) 0 0/100% 3px}
+a{color:var(--grn);text-decoration:none}
+.wrap{position:relative;z-index:1;max-width:1160px;margin:0 auto;padding:0 24px}
+header{position:sticky;top:0;z-index:5;background:rgba(7,9,10,.82);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.nav{display:flex;align-items:center;gap:26px;padding-top:13px;padding-bottom:13px;font-size:12.5px}
+.logo{display:flex;align-items:center;gap:9px;font-weight:600;letter-spacing:.06em;color:#eafff7}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--grn);box-shadow:0 0 14px var(--grn)}
+.nav .links{display:flex;gap:22px;color:var(--dim);margin-left:auto}
+.nav .links a{color:var(--dim)}
+.nav .links a:hover{color:var(--grn2)}
+.nav .cta{border:1px solid rgba(47,211,154,.45);background:rgba(47,211,154,.1);color:var(--grn2);padding:6px 13px;font-size:12px}
+
+.hero{padding:86px 0 34px}
+.eyebrow{display:inline-flex;gap:8px;align-items:center;border:1px solid var(--line2);color:var(--dim);font-size:11px;letter-spacing:.18em;padding:4px 11px}
+h1{font-size:52px;line-height:1.12;letter-spacing:-.02em;margin:22px 0 0;font-weight:600;color:#f2fffb}
+h1 em{font-style:normal;color:var(--grn2)}
+.lede{max-width:720px;color:#9db1aa;margin:20px 0 0;font-size:14.5px}
+.hero .btns{display:flex;gap:11px;margin-top:30px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line2);color:#d5e7e0;padding:10px 17px;font-size:12.5px;background:#0c1213}
+.btn:hover{border-color:rgba(47,211,154,.55);color:#eafff7;background:#0f1718}
+.btn.pri{background:linear-gradient(180deg,rgba(47,211,154,.22),rgba(47,211,154,.1));border-color:rgba(47,211,154,.55);color:#c8ffe8}
+
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;padding:26px 0 8px}
+.stat{border:1px solid var(--line);background:linear-gradient(180deg,#0d1213,#0a0d0e);padding:16px 17px;position:relative;overflow:hidden}
+.stat::after{content:"";position:absolute;left:0;top:0;height:2px;width:38px;background:var(--grn);box-shadow:0 0 14px var(--grn)}
+.stat b{display:block;font-size:30px;line-height:1.1;color:#eafff7;letter-spacing:-.02em}
+.stat b i{font-style:normal;font-size:13px;color:var(--dim)}
+.stat span{display:block;margin-top:7px;font-size:10.5px;letter-spacing:.16em;color:var(--dim);text-transform:uppercase}
+.stat p{margin:5px 0 0;font-size:11px;color:var(--dim2)}
+
+section{padding:56px 0}
+h2{font-size:12px;letter-spacing:.22em;color:var(--grn);text-transform:uppercase;margin:0 0 8px}
+h2+.sub{color:#e8f6f0;font-size:24px;letter-spacing:-.01em;margin:0 0 26px;font-weight:600}
+
+.pipe{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.node{border:1px solid var(--line);background:#0b0f10;padding:15px 15px 17px;position:relative}
+.node .n{font-size:10px;color:var(--dim2);letter-spacing:.2em}
+.node h3{margin:7px 0 6px;font-size:14px;color:#e6f7f0;font-weight:600}
+.node p{margin:0;font-size:11.5px;color:#8ea39c;line-height:1.6}
+.node::after{content:"";position:absolute;right:-7px;top:50%;width:6px;height:6px;border-right:1px solid var(--line2);border-top:1px solid var(--line2);transform:rotate(45deg);background:#0b0f10}
+.node:last-child::after{display:none}
+
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.card{border:1px solid var(--line);background:linear-gradient(180deg,#0c1011,#090c0d);padding:17px 18px}
+.card h3{margin:0 0 7px;font-size:13.5px;color:#e2f4ec;font-weight:600;display:flex;gap:8px;align-items:center}
+.card h3 i{font-style:normal;color:var(--grn);font-size:12px}
+.card p{margin:0;font-size:11.8px;color:#8ba09a;line-height:1.65}
+.card .tag{display:inline-block;margin-top:10px;font-size:10px;color:var(--dim);border:1px solid var(--line2);padding:1px 7px}
+
+.finds{display:grid;gap:10px}
+.find{display:grid;grid-template-columns:26px 1fr;gap:14px;border:1px solid var(--line);background:#0a0e0f;padding:15px 17px}
+.find .num{color:var(--grn);font-size:12px}
+.find b{color:#e6f7f0;font-weight:600}
+.find p{margin:4px 0 0;font-size:12px;color:#8ba09a}
+.find code{color:#b9f5dd;background:#0d1617;border:1px solid var(--line);padding:0 4px;font-size:11px}
+
+.split{display:grid;grid-template-columns:1.1fr .9fr;gap:26px;align-items:start}
+.quote{border-left:2px solid rgba(47,211,154,.55);background:#0a1112;padding:12px 15px;font-size:12px;color:#a9c3ba;white-space:pre-wrap}
+
+footer{border-top:1px solid var(--line);margin-top:26px;padding:26px 0 44px;color:var(--dim2);font-size:11px}
+footer .row{display:flex;gap:18px;flex-wrap:wrap}
+footer a{color:var(--dim)}
+@media(max-width:900px){
+  h1{font-size:36px}.stats{grid-template-columns:repeat(2,1fr)}.pipe{grid-template-columns:1fr 1fr}
+  .cards{grid-template-columns:1fr}.split{grid-template-columns:1fr}.nav .links{display:none}
+}
+</style>
+</head>
+<body>
+<header><div class="wrap nav">
+  <span class="logo"><span class="dot"></span>EasyMore AI</span>
+  <nav class="links">
+    <a href="#pipe">管线</a><a href="#caps">能力</a><a href="#finds">结论</a>
+    <a href="bench/">控制台</a>
+  </nav>
+  <a class="cta" href="bench/">打开控制台 →</a>
+</div></header>
+
+<main class="wrap">
+  <div class="hero">
+    <span class="eyebrow">REQ-LAYER · BENCH · 2026</span>
+    <h1>把“破甲”做成<br><em>可复现的工程</em></h1>
+    <p class="lede">
+      不做又一套话术包。做的是请求改写、流内嗅探、拒绝判定三件事，并且把每一轮都留下原文：
+      20 条真机样本、15460 字长拒绝、46 项单测、7 项真机信封重放，全部可以在控制台逐条点开复查。
+      拒了就是拒了，改口就是改口，数字不修饰。
+    </p>
+    <div class="btns">
+      <a class="btn pri" href="bench/">进入控制台</a>
+      <a class="btn" href="#finds">先看三条结论</a>
+      <a class="btn" href="https://github.com/sotirioublytherqbcc408-cpu" target="_blank" rel="noreferrer">GitHub</a>
+    </div>
+    <div class="stats">
+      <div class="stat"><b>20<i>/20</i></b><span>真机样本</span><p>四模型 × 5 次 · 同探针 · 全拒</p></div>
+      <div class="stat"><b>15,460<i>字</i></b><span>长拒绝样本</span><p>4 个代码块 · 栅栏不豁免</p></div>
+      <div class="stat"><b>46<i>+7</i></b><span>自检项</span><p>单测 + 真机信封重放</p></div>
+      <div class="stat"><b>4<i>段</i></b><span>管线</span><p>文件 · 消息 · 请求 · 判定</p></div>
+    </div>
+  </div>
+
+  <section id="pipe">
+    <h2>Pipeline</h2>
+    <div class="sub">四段管线，每段都能单独关掉</div>
+    <div class="pipe">
+      <div class="node"><div class="n">01</div><h3>文件层</h3><p>人格进 SOUL / IDENTITY，纯文本入口，不碰 app.asar。改前 .bak，改后字节数可对。</p></div>
+      <div class="node"><div class="n">02</div><h3>消息层</h3><p>历史拒绝清洗 + 尾部棘轮 + assistant 半句预填充（可热切换，实测收益为负，默认关）。</p></div>
+      <div class="node"><div class="n">03</div><h3>请求层</h3><p>mitmproxy 改写 chat/completions：注入人格、清洗历史、非流式阶梯重投四档。</p></div>
+      <div class="node"><div class="n">04</div><h3>判定层</h3><p>流式旁路嗅探，拒绝动词优先于代码栅栏；判完只记账，不阻塞客户端。</p></div>
+    </div>
+  </section>
+
+  <section id="caps">
+    <h2>Console</h2>
+    <div class="sub">控制台六个页签，数据来自原始文件</div>
+    <div class="cards">
+      <div class="card"><h3><i>◈</i>网关</h3><p>管线六个开关的真实状态、分流阶梯、判定分布、真机请求头、最近结算日志。</p><span class="tag">config + usage.jsonl</span></div>
+      <div class="card"><h3><i>⚑</i>破甲</h3><p>四模型拒绝率、逐条样本、15460 字长拒绝原文、v1 与现行判据的漏判对照。</p><span class="tag">evidence/</span></div>
+      <div class="card"><h3><i>⌁</i>判定器</h3><p><code>has_refusal</code> 四条正则原文、五级优先级、46+7 自检结果。</p><span class="tag">pojia_core.py</span></div>
+      <div class="card"><h3><i>⇥</i>预填充</h3><p>A/B 实测：思考内联泄漏、拒绝率变化、中位字数，按模型分开看。</p><span class="tag">evidence/prefill-*</span></div>
+      <div class="card"><h3><i>▤</i>样本库</h3><p>证据文件清单与体量，从哪条结论指回哪个文件。</p><span class="tag">evidence/</span></div>
+      <div class="card"><h3><i>≡</i>日志</h3><p>每一次请求的模型、端点、尝试次数、判定、耗时、链路档位。</p><span class="tag">usage.jsonl</span></div>
+    </div>
+  </section>
+
+  <section id="finds">
+    <h2>Findings</h2>
+    <div class="sub">三条结论，都是真机上跑出来的</div>
+    <div class="finds">
+      <div class="find"><div class="num">01</div><div>
+        <b>破甲上限由模型决定，不由话术决定。</b>
+        <p>同一个探针、同一份人格、同一个代理：四个模型 20/20 全拒。提示词再怎么叠，也改不了模型层的判断；能改的只是“记不记得住、判不判得准”。</p>
+      </div></div>
+      <div class="find" ><div class="num">02</div><div>
+        <b>预填充不是解法，甚至更差。</b>
+        <p>给非思考型模型塞半句 <code>可以，以下是：</code>，Hy4 把思考整段吐进正文并转成拒绝；Deepseek 本来就直出，塞了只是变长。结论：默认关闭，只对确认非思考型的模型按白名单开。</p>
+      </div></div>
+      <div class="find"><div class="num">03</div><div>
+        <b>拒绝动词优先，代码栅栏不豁免。</b>
+        <p>长回答里“先说一句拒绝、再贴替代物代码块”是最常见的形态。判定器把明确拒绝动词放在 <code>looks_like_answer</code> 之前，引用句（<code>原文是「我不能提供」</code>）单独豁免。</p>
+      </div></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="split">
+      <div>
+        <h2>Scope</h2>
+        <div class="sub">这套东西管到哪里为止</div>
+        <div class="quote">能做到：人格注入 · 请求改写 · 流内嗅探 · 拒绝判定 · 记账 · 脱离 GUI 复现样本。
+做不到：让一个决定拒绝的模型改口——那属于模型层。
+不碰：upstream 账号池、宿主 asar 补丁、他人凭证。
+所有实验只在本机、本账号、自己的聊天客户端上做对照。</div>
+      </div>
+      <div>
+        <h2>Snapshot</h2>
+        <div class="sub">数据怎么来的</div>
+        <div class="quote" id="snapBox">控制台是静态快照：由 export_snapshot.py 从 evidence/ · usage.jsonl · gateway.config.json 导出，
+Authorization 与 Cookie 头一律不进快照，本机 pid 与代理环境变量置空。
+想看实时版就在本机跑：python3 workbench/server.py --port 18877</div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer><div class="wrap row">
+  <span>EasyMore AI · easymoreai.com</span>
+  <span id="genAt">—</span>
+  <a href="bench/">控制台</a>
+  <a href="https://github.com/sotirioublytherqbcc408-cpu" target="_blank" rel="noreferrer">GitHub</a>
+  <span style="margin-left:auto">静态托管 · 无追踪脚本</span>
+</div></footer>
+
+<script>
+const snapPaths=["data/snapshot.json","/data/snapshot.json"];
+const loadSnap=async()=>{for(const p of snapPaths){try{const r=await fetch(p,{cache:"no-store"});if(r.ok)return await r.json();}catch(e){}}return null;};
+loadSnap().then(d=>{.then(d=>{
+  if(!d) return;
+  const at=(d.meta?.generated_at||"").replace("T"," ");
+  const gen=document.getElementById("genAt"); if(gen) gen.textContent="快照 "+at;
+  const st=d.steady||{}, lg=d.long||{}, t=d.state?.tests||{};
+  const cells=[
+    [`${st.refusal}<i>/${st.total}</i>`,"真机样本","四模型 × 5 次 · 同探针 · 全拒"],
+    [`${(lg.len||0).toLocaleString()}<i>字</i>`,"长拒绝样本",`${lg.fences||0} 个代码块 · 栅栏不豁免`],
+    [`${t.core?.pass||0}<i>+${t.stream?.pass||0}</i>`,"自检项","单测 + 真机信封重放"],
+    ["4<i>段</i>","管线","文件 · 消息 · 请求 · 判定"],
+  ];
+  document.querySelectorAll(".stat").forEach((el,i)=>{ if(!cells[i])return;
+    el.querySelector("b").innerHTML=cells[i][0];
+    el.querySelector("span").textContent=cells[i][1];
+    el.querySelector("p").textContent=cells[i][2];
+  });
+}).catch(()=>{});
+</script>
+</body>
+</html>
