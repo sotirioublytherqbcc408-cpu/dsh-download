@@ -73,7 +73,7 @@ a{color:var(--grn)}
 
 <script>
 const A32='ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
-const BASE='https://easymoreai.com/ai/dl/';
+const BASE=new URL('../dl/', location.href).href;  // /ai/brk/ → /ai/dl/ ；本地 /brk/ → /dl/
 const b32=(s)=>{let bits=0,val=0;const out=[];
   for(const ch of s.toUpperCase().replace(/[^A-Z2-7]/g,'')){const i=A32.indexOf(ch);if(i<0)continue;
     val=(val<<5)|i;bits+=5;if(bits>=8){out.push((val>>>(bits-8))&255);bits-=8;}}
