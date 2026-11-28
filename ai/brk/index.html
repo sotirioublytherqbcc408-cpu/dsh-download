@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>激活卡密 · EasyMore 破甲工作台</title>
+<meta name="robots" content="noindex,nofollow">
+<style>
+:root{--bg:#06090a;--line:#1a2325;--line2:#243033;--ink:#dce8e3;--dim:#6d7f79;--dim2:#4b5a56;
+--grn:#2fd39a;--grn2:#8ff5cc;--amb:#f3c552;--red:#ff8080;
+--mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:
+ radial-gradient(900px 460px at 50% -12%,rgba(47,211,154,.13),transparent 62%),var(--bg);
+ color:var(--ink);font:14px/1.65 var(--mono);padding:48px 20px 80px}
+.box{max-width:660px;margin:0 auto}
+.back{color:var(--dim);font-size:11.5px}
+h1{font-size:24px;margin:14px 0 6px;letter-spacing:-.01em;color:#f3fffb}
+.sub{color:var(--dim);font-size:12px;margin:0 0 22px}
+.card{border:1px solid var(--line);background:linear-gradient(180deg,#0b1011,#080b0c);padding:18px}
+label{display:block;font-size:10.5px;letter-spacing:.16em;color:var(--dim);margin-bottom:7px}
+textarea,input{width:100%;background:#070b0c;border:1px solid var(--line);color:#eafff7;padding:11px 12px;
+ font:12px/1.5 var(--mono);letter-spacing:.04em;resize:vertical}
+textarea:focus,input:focus{outline:0;border-color:rgba(47,211,154,.6)}
+button{margin-top:11px;padding:10px 16px;background:linear-gradient(180deg,rgba(47,211,154,.25),rgba(47,211,154,.12));
+ border:1px solid rgba(47,211,154,.55);color:#c8ffe8;font:12.5px var(--mono);cursor:pointer}
+button:hover{filter:brightness(1.1)}
+.msg{margin-top:10px;font-size:11.8px;min-height:18px;color:var(--dim)}
+.msg.ok{color:var(--grn2)}.msg.bad{color:var(--red)}
+.out{display:none;margin-top:16px}
+.out.show{display:block}
+.kv{display:grid;grid-template-columns:92px 1fr;gap:4px 10px;font-size:11.8px;margin-bottom:12px}
+.kv .k{color:var(--dim)}
+pre{margin:10px 0 0;padding:12px;background:#060a0b;border:1px solid var(--line);color:#b6f7de;
+ font-size:11.5px;white-space:pre-wrap;word-break:break-all}
+.copy{font-size:10.5px;color:var(--dim);border:1px solid var(--line2);padding:2px 8px;cursor:pointer;margin-top:8px;display:inline-block}
+.copy:hover{color:var(--grn2);border-color:rgba(47,211,154,.5)}
+.hint{color:var(--dim2);font-size:10.8px;margin-top:14px;line-height:1.7}
+a{color:var(--grn)}
+</style>
+</head>
+<body>
+<div class="box">
+  <a class="back" href="../">← 回首页</a>
+  <h1>激活卡密</h1>
+  <p class="sub">粘卡密，本页用公钥就地验签；通过后解锁安装命令。不上传、不联网。</p>
+
+  <div class="card">
+    <label>卡密</label>
+    <textarea id="key" rows="3" placeholder="EM-XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX.XXXXXXXXXXXXXXXX" spellcheck="false" autocomplete="off"></textarea>
+    <button id="go">验签并解锁</button>
+    <div class="msg" id="msg"></div>
+
+    <div class="out" id="out">
+      <div class="kv">
+        <span class="k">套餐</span><span id="o-plan">—</span>
+        <span class="k">到期</span><span id="o-exp">—</span>
+        <span class="k">卡号</span><span id="o-id">—</span>
+        <span class="k">备注</span><span id="o-note">—</span>
+      </div>
+      <label>① 安装并启动（整段复制到终端）</label>
+      <pre id="cmd"></pre>
+      <span class="copy" id="copy">复制命令</span>
+      <label style="margin-top:16px">② 或者先下载安装包</label>
+      <pre id="dl"></pre>
+      <div class="hint">
+        装完会自动打开 <code>http://127.0.0.1:18890</code>，再用这张卡密解锁工作台。<br>
+        卡密只在本机验签；激活记录落在 <code>~/.easymore</code>，不上传。
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const A32='ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+const BASE='https://easymoreai.com/ai/dl/';
+const b32=(s)=>{let bits=0,val=0;const out=[];
+  for(const ch of s.toUpperCase().replace(/[^A-Z2-7]/g,'')){const i=A32.indexOf(ch);if(i<0)continue;
+    val=(val<<5)|i;bits+=5;if(bits>=8){out.push((val>>>(bits-8))&255);bits-=8;}}
+  return new Uint8Array(out);};
+const der=(pem)=>{const b=atob(pem.replace(/-----[^-]+-----/g,'').replace(/\s+/g,''));const u=new Uint8Array(b.length);
+  for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u;};
+
+async function verify(pem, payload, sig){
+  const k=await crypto.subtle.importKey('spki',der(pem),{name:'Ed25519'},false,['verify']);
+  return crypto.subtle.verify({name:'Ed25519'},k,sig,payload);
+}
+
+const $=(s)=>document.querySelector(s);
+let PUBPEM=null;
+(async()=>{try{const r=await fetch(BASE+'pub.pem',{cache:'no-store'});if(r.ok)PUBPEM=await r.text();}catch(e){}})();
+
+$('#go').onclick=async()=>{
+  const msg=$('#msg'); msg.className='msg'; msg.textContent='验签中…';
+  const raw=$('#key').value.trim().replace(/\s+/g,'');
+  const m=raw.match(/^([A-Z]{2,4})-([A-Z2-7]+)\.([A-Z2-7]+)$/i);
+  if(!m){msg.className='msg bad';msg.textContent='格式不对：应为 EM-前半段.后半段，注意中间那个点。';return;}
+  if(!PUBPEM){msg.className='msg bad';msg.textContent='公钥没取到（被拦截或离线）';return;}
+  let ok=false,payload=null;
+  try{
+    const pb=b32(m[2]), sig=b32(m[3]);
+    ok=await verify(PUBPEM,pb,sig);
+    if(ok) payload=JSON.parse(new TextDecoder().decode(pb));
+  }catch(e){ msg.className='msg bad'; msg.textContent='浏览器不支持 Ed25519 验签：'+e.message+'（可跳过本页，直接在终端跑安装命令，由本机守护验签）'; unlock(null,raw); return; }
+  if(!ok){msg.className='msg bad';msg.textContent='签名不对。这张卡不是本店签发的，或者被改过。';return;}
+  const now=Math.floor(Date.now()/1000);
+  if(payload.e&&now>payload.e){msg.className='msg bad';msg.textContent='这张卡已到期（'+new Date(payload.e*1000).toLocaleDateString()+'）';return;}
+  msg.className='msg ok'; msg.textContent='签名有效，已解锁。';
+  unlock(payload,raw);
+};
+
+function unlock(p,raw){
+  $('#out').classList.add('show');
+  $('#o-plan').textContent=p?p.p:'（本机验签）';
+  $('#o-exp').textContent=p?(p.e?new Date(p.e*1000).toISOString().slice(0,10):'永久'):'（本机验签）';
+  $('#o-id').textContent=p?p.i:'—';
+  $('#o-note').textContent=(p&&p.n)||'—';
+  const cmd=`curl -fsSL ${BASE}install.sh | bash -s -- '${raw}'`;
+  $('#cmd').textContent=cmd;
+  $('#dl').textContent=`${BASE}easymore.tar.gz`;
+  $('#copy').onclick=async()=>{
+    try{await navigator.clipboard.writeText(cmd);$('#copy').textContent='已复制';}
+    catch{$('#copy').textContent='手动选中复制';}
+  };
+}
+</script>
+</body>
+</html>
