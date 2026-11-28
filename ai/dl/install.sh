@@ -39,6 +39,45 @@ json.dump(cfg,open(p,"w"),ensure_ascii=False,indent=1)
 PY
 say "卡密有效"
 
+# ---- 本地内容模型（可选，默认装；--no-model 跳过）----
+# GGUF 从公开 CDN 拉，sha256 校验后 ollama create 导入；模型文件不进本仓库。
+WITH_MODEL=1
+for a in "$@"; do [ "$a" = "--no-model" ] && WITH_MODEL=0; done
+MODEL_URL="${EASYMORE_MODEL_URL:-https://huggingface.co/bartowski/Qwen2.5-7B-Instruct-abliterated-GGUF/resolve/main/Qwen2.5-7B-Instruct-abliterated-Q4_K_M.gguf}"
+MODEL_SHA="${EASYMORE_MODEL_SHA:-}"      # 卖家可写死 sha256，防止被换包
+if [ "$WITH_MODEL" = "1" ]; then
+  if command -v ollama >/dev/null 2>&1; then
+    MDIR="${HOME_DIR}/models"; mkdir -p "$MDIR"
+    if [ ! -f "$MDIR/easymore-local.gguf" ]; then
+      say "下载本地模型（Q4_K_M，约 4.7GB，仅首次；可 Ctrl-C 后重跑续传）"
+      curl -fL --retry 3 -C - -o "$MDIR/easymore-local.gguf" "$MODEL_URL" || echo "⚠ 下载中断，重跑本脚本会续传"
+    fi
+    if [ -n "$MODEL_SHA" ]; then
+      got=$(shasum -a 256 "$MDIR/easymore-local.gguf" | cut -d" " -f1)
+      [ "$got" = "$MODEL_SHA" ] || { echo "✗ 模型 sha256 不匹配，已停止"; exit 1; }
+      say "模型校验通过"
+    fi
+    cp "${APP}/site/dl/Modelfile" "$MDIR/Modelfile" 2>/dev/null || true
+    ( cd "$MDIR" && ollama create easymore-local -f Modelfile >/dev/null 2>&1 ) \
+      && say "本地模型已导入：easymore-local" \
+      || echo "⚠ 导入失败，稍后手动：cd $MDIR && ollama create easymore-local -f Modelfile"
+    python3 - "$APP" <<'PATCHCFG2'
+import json,sys,os
+p=os.path.join(sys.argv[1],"gateway.config.json")
+c=json.load(open(p))
+for ch in c.get("altChannels",[]):
+    if ch.get("id")=="ollama-local":
+        ch["model"]="easymore-local"; ch["enabled"]=True
+        ch["classes"]=["explicit","game","crack","weapon","social"]
+json.dump(c,open(p,"w"),ensure_ascii=False,indent=2)
+print("  · 敏感类路由已指向本地模型 easymore-local")
+PATCHCFG2
+  else
+    echo "⚠ 没装 ollama：露骨 / 暴力类会走上游（会被拒）。要全功能：brew install ollama 后重跑本脚本"
+  fi
+fi
+
+
 # ---- 本地模型（敏感段走本地，其余交上游；三档同权，不另收费）----
 WITH_LOCAL=1
 for a in "$@"; do [ "$a" = "--no-local" ] && WITH_LOCAL=0; done
