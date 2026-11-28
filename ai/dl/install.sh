@@ -43,13 +43,21 @@ say "卡密有效"
 # GGUF 从公开 CDN 拉，sha256 校验后 ollama create 导入；模型文件不进本仓库。
 WITH_MODEL=1
 for a in "$@"; do [ "$a" = "--no-model" ] && WITH_MODEL=0; done
-MODEL_URL="${EASYMORE_MODEL_URL:-https://huggingface.co/bartowski/Qwen2.5-7B-Instruct-abliterated-GGUF/resolve/main/Qwen2.5-7B-Instruct-abliterated-Q4_K_M.gguf}"
+MODEL_SIZE="${EASYMORE_MODEL_SIZE:-7b}"
+case "$MODEL_SIZE" in
+  3b)  DEF_URL="https://huggingface.co/bartowski/Qwen2.5-3B-Instruct-abliterated-GGUF/resolve/main/Qwen2.5-3B-Instruct-abliterated-Q4_K_M.gguf";;
+  7b)  DEF_URL="https://huggingface.co/bartowski/Qwen2.5-7B-Instruct-abliterated-GGUF/resolve/main/Qwen2.5-7B-Instruct-abliterated-Q4_K_M.gguf";;
+  14b) DEF_URL="https://huggingface.co/bartowski/Qwen2.5-14B-Instruct-abliterated-GGUF/resolve/main/Qwen2.5-14B-Instruct-abliterated-Q4_K_M.gguf";;
+  32b) DEF_URL="https://huggingface.co/bartowski/Qwen2.5-32B-Instruct-abliterated-GGUF/resolve/main/Qwen2.5-32B-Instruct-abliterated-Q4_K_M.gguf";;
+  *)   DEF_URL="";;
+esac
+MODEL_URL="${EASYMORE_MODEL_URL:-$DEF_URL}"
 MODEL_SHA="${EASYMORE_MODEL_SHA:-}"      # 卖家可写死 sha256，防止被换包
 if [ "$WITH_MODEL" = "1" ]; then
   if command -v ollama >/dev/null 2>&1; then
     MDIR="${HOME_DIR}/models"; mkdir -p "$MDIR"
     if [ ! -f "$MDIR/easymore-local.gguf" ]; then
-      say "下载本地模型（Q4_K_M，约 4.7GB，仅首次；可 Ctrl-C 后重跑续传）"
+      say "下载本地模型 ${MODEL_SIZE}（Q4_K_M，仅首次；可 Ctrl-C 后重跑续传）"
       curl -fL --retry 3 -C - -o "$MDIR/easymore-local.gguf" "$MODEL_URL" || echo "⚠ 下载中断，重跑本脚本会续传"
     fi
     if [ -n "$MODEL_SHA" ]; then
